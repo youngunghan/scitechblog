@@ -139,7 +139,7 @@ With the forward posterior wired in, the correct KL loss, the paper's beta sched
 
 So the useful next question isn't "did the loss go down" -- it's "does the learned reverse step actually point toward the data." The test: take a real digit, forward-diffuse it to a fixed timestep $t$, then run the **learned reverse chain** from there back to $t=0$, and measure how close the reconstruction is to the original.
 
-> **Reading the grids in this post.** Every rendered grid below uses $\mathrm{clamp}\!\left(\frac{x+1}{2}, 0, 1\right)$ -- a fixed, honest mapping from the model's $[-1,1]$ output space to displayable $[0,1]$. This is **not** `torchvision.utils.make_grid(..., normalize=True)`, which independently min-max-stretches each image to full contrast. That stretch is exactly what let this failure hide from visual inspection for a while: it makes degenerate, low-variance noise output look like a normal-contrast image.
+> **Reading the grids in this post.** Every rendered grid below uses $\mathrm{clamp}\!\left(\frac{x+1}{2}, 0, 1\right)$ -- a fixed, honest mapping from the model's $[-1,1]$ output space to displayable $[0,1]$. This is **not** `torchvision.utils.make_grid(..., normalize=True)`, which min-max-stretches the whole grid jointly to full contrast (`scale_each` defaults to `False`; stretching each image separately would require `scale_each=True`). That stretch is exactly what let this failure hide from visual inspection for a while: it makes degenerate, low-variance noise output look like a normal-contrast image.
 {: .prompt-warning }
 
 ![Reconstruction diagnostic, 5M model at 100 epochs: three corrupt/reconstruction pairs at t=100, t=300, t=600, and the clean originals, 8 columns each](/assets/img/posts/dpm-mnist-audit/diag-recon100.png)

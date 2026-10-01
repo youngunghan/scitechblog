@@ -7,6 +7,7 @@ description: "A review of UNet++ (IEEE TMI 2020, online 2019), a powerful evolut
 image:
   path: assets/img/posts/paper-reviews/unetpp-arch.png
   alt: UNet++ Architecture
+author: seoultech
 math: true
 ---
 

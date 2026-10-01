@@ -15,6 +15,8 @@ mermaid: true
 
 I was debugging a failing integration test and realized I had no idea what the test was supposed to do. The test name was `test_update_api_3` and the code was 200 lines of setup with no comments. After spending an hour understanding it, I decided to document all our test scenarios properly. This post is the result of that effort.
 
+> For a deeper dive on the diagram comparison itself, see [UML Communication Diagram vs Sequence Diagram]({% post_url 2025-12-24-uml-communication-vs-sequence-diagram %}).
+
 ---
 
 ## Why Document Test Scenarios?

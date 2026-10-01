@@ -19,6 +19,8 @@ mermaid: true
 > For a thorough Korean walkthrough, see 최민서 (Choi Min-seo)'s **["Deep Unsupervised Learning using Nonequilibrium Thermodynamics" 논문 리뷰](https://outta.tistory.com/109)** (OUTTA AI Tech Blog, 2025-01-03). This post doesn't retread that ground -- see below.
 >
 > All figures here are original -- the paper's arXiv license (`nonexclusive-distrib/1.0`) is not Creative Commons, and one figure is separately licensed from a third party, so nothing is reproduced from the PDF. Tables and equations are retyped from the source (facts/equations aren't copyrightable expression).
+>
+> Equation numbers in this review follow the arXiv v3 numbering of the paper.
 {: .prompt-info }
 
 ## Why I Read This Paper
@@ -68,7 +70,7 @@ Look at the **Training targets** row: for the Gaussian case, the schedule $\beta
 
 For the binomial case $\beta$ cannot be learned this way at all: "the discrete state space makes gradient ascent with frozen noise impossible" (§2.4.1), so it is set analytically to erase a constant fraction $1/T$ of signal per step, $\beta_t = (T-t+1)^{-1}$.
 
-Sampling (§2.2, Eq. 5) draws $x^{(T)} \sim \pi$ and runs the learned reverse kernel down to $x^{(0)}$ -- $T-1$ sequential network evaluations plus the fixed final step (Eq. 44, Section 2 below), no shortcuts. The paper is explicit these are **true samples**, not the final Gaussian's posterior mean -- a distinction its Figure App.1 caption calls out for MNIST.
+Sampling (§2.2, Eq. 5) draws $x^{(T)} \sim \pi$ and runs the learned reverse kernel down to $x^{(0)}$ -- $T-1$ sequential network evaluations plus the fixed final step (Eq. 45, Section 2 below), no shortcuts. The paper is explicit these are **true samples**, not the final Gaussian's posterior mean -- a distinction its Figure App.1 caption calls out for MNIST.
 
 ### 2. From an intractable integral to a trainable bound
 
@@ -93,7 +95,7 @@ $$
 so $L \ge K$, and Appendix B reduces $K$ (via the entropy identities in B.1, the edge-effect trick in B.2 below, and the Bayes-rule swap in B.3-B.4) to the form the paper actually trains against:
 
 $$
-K = -\sum_{t=2}^{T} \int dx^{(0)}\,dx^{(t)}\; q\!\left(x^{(0)}, x^{(t)}\right) \, D_{\mathrm{KL}}\!\Big(\, q(x^{(t-1)}\mid x^{(t)}, x^{(0)}) \;\Big\|\; p(x^{(t-1)}\mid x^{(t)}) \,\Big) \; + \; H_q\!\left(X^{(T)} \mid X^{(0)}\right) - H_q\!\left(X^{(1)} \mid X^{(0)}\right) - H_p\!\left(X^{(T)}\right). \tag{14}
+K = -\sum_{t=2}^{T} \int dx^{(0)}\,dx^{(t)}\; q\!\left(x^{(0)}, x^{(t)}\right) \, D_{\mathrm{KL}}\!\Big(\, q(x^{(t-1)}\mid x^{(t)}, x^{(0)}) \;\Big\|\; p(x^{(t-1)}\mid x^{(t)}) \,\Big) \; + \; H_q\!\left(X^{(T)} \mid X^{(0)}\right) - H_q\!\left(X^{(1)} \mid X^{(0)}\right) - H_p\!\left(X^{(T)}\right). \tag{15}
 $$
 
 That KL term is the whole paper: it matches the learned reverse kernel $p(x^{(t-1)}\mid x^{(t)})$ to the **forward posterior conditioned on the clean data**, $q(x^{(t-1)}\mid x^{(t)}, x^{(0)})$ -- exactly the object DDPM calls $L_{t-1}$ five years later. DDPM's addition is the closed form of that posterior (via $\bar\alpha_t$) and an $\epsilon$-reparameterization on top, not the objective itself.
@@ -101,10 +103,10 @@ That KL term is the whole paper: it matches the learned reverse kernel $p(x^{(t-
 First, **why the sum starts at $t=2$, not $t=1$**: Appendix B.2 handles the $t=0$ edge case by *defining* the final reverse step to equal the forward step run backwards,
 
 $$
-p(x^{(0)} \mid x^{(1)}) \;=\; q(x^{(1)} \mid x^{(0)}) \, \frac{\pi(x^{(0)})}{\pi(x^{(1)})} \;=\; T_\pi\!\left(x^{(0)} \mid x^{(1)}; \beta_1\right), \tag{44}
+p(x^{(0)} \mid x^{(1)}) \;=\; q(x^{(1)} \mid x^{(0)}) \, \frac{\pi(x^{(0)})}{\pi(x^{(1)})} \;=\; T_\pi\!\left(x^{(0)} \mid x^{(1)}; \beta_1\right), \tag{45}
 $$
 
-removing that step from the sum entirely -- it's a fixed identity, not learned -- which is why Eq. 14's KL sum runs $t = 2 \ldots T$. Second, the bound is tight ($L = K$, equality in Eq. 13) only in the **quasi-static limit** of infinitesimal $\beta$, where forward and reverse trajectory distributions coincide. Every reported number is a *lower bound*, and the smaller $\beta$ can be made (at the cost of a longer trajectory), the tighter it gets.
+removing that step from the sum entirely -- it's a fixed identity, not learned -- which is why Eq. 15's KL sum runs $t = 2 \ldots T$. Second, the bound is tight ($L = K$, equality in Eq. 14) only in the **quasi-static limit** of infinitesimal $\beta$, where forward and reverse trajectory distributions coincide. Every reported number is a *lower bound*, and the smaller $\beta$ can be made (at the cost of a longer trajectory), the tighter it gets.
 
 ### 3. Setting the diffusion rate $\beta_t$ -- the single most under-quoted footnote in this paper
 
@@ -179,10 +181,10 @@ flowchart LR
     DP --> C1["1x1 conv<br/>(per-pixel feature vector -> tanh)"]
     MS --> C1
     C1 --> Y["Readout y_i in R^2J<br/>split y^mu, y^Sigma"]
-    Y --> TB["Temporal bump basis g_j(t)<br/>softmax-normalized Gaussian (Eq. 63)"]
-    TB --> ZM["z^mu_i, z^Sigma_i (Eq. 62)"]
-    ZM --> MEAN["Mean image mu_i (Eq. 65)<br/>perturbation around forward kernel"]
-    ZM --> COV["Covariance image Sigma_ii (Eq. 64)<br/>diagonal"]
+    Y --> TB["Temporal bump basis g_j(t)<br/>softmax-normalized Gaussian (Eq. 64)"]
+    TB --> ZM["z^mu_i, z^Sigma_i (Eq. 63)"]
+    ZM --> MEAN["Mean image mu_i (Eq. 66)<br/>perturbation around forward kernel"]
+    ZM --> COV["Covariance image Sigma_ii (Eq. 65)<br/>diagonal"]
 ```
 _Redrawn from the paper's Appendix D.2.1 description of Figure D.1 (original diagram; not reproduced here). The paper states the pathway rule for only two of its four datasets: for **CIFAR-10**, the dense pathway ran **in parallel with** the multi-scale convolutional pathway; for **MNIST**, it was used **to the exclusion of** the convolutional pathway (so the published MNIST model is effectively a dense/MLP model). Bark and dead leaves aren't stated._
 
@@ -191,26 +193,26 @@ Two things matter for implementation. First, §2.2 flatly states "For all result
 Second, the detail most likely to trip up a reimplementation: **the network itself is not a function of $t$.** At each timestep the conv/dense stack runs on $x^{(t)}$ alone, emitting a per-pixel coefficient vector $y_i \in \mathbb{R}^{2J}$ -- no timestep embedding enters the network. Time enters only at readout, as a fixed, softmax-normalized Gaussian "bump" basis:
 
 $$
-z^{\mu}_i = \sum_{j=1}^{J} y^{\mu}_{ij}\, g_j(t), \qquad g_j(t) = \frac{\exp\!\big(-(t-\tau_j)^2 / 2w^2\big)}{\sum_{k=1}^{J} \exp\!\big(-(t-\tau_k)^2 / 2w^2\big)}, \tag{62,63}
+z^{\mu}_i = \sum_{j=1}^{J} y^{\mu}_{ij}\, g_j(t), \qquad g_j(t) = \frac{\exp\!\big(-(t-\tau_j)^2 / 2w^2\big)}{\sum_{k=1}^{J} \exp\!\big(-(t-\tau_k)^2 / 2w^2\big)}, \tag{63,64}
 $$
 
-with bump centers $\tau_j$ spread across $(0,T)$, spaced $w$ apart -- $w$ is the **spacing between adjacent bump centers**, not a shared width parameter, despite also setting the Gaussian's variance in Eq. 63's denominator. Get that wrong and bumps end up misspaced or with the wrong width. This is a learned-coefficient, fixed-basis interpolation across timesteps -- the opposite of DDPM's approach, which shares one network across all $t$ and injects a sinusoidal position embedding into every residual block. Neither $J$ nor $w$ is ever given a numeric value in the paper -- treat both as unspecified.
+with bump centers $\tau_j$ spread across $(0,T)$, spaced $w$ apart -- $w$ is the **spacing between adjacent bump centers**, not a shared width parameter, despite also setting the Gaussian's variance in Eq. 64's denominator. Get that wrong and bumps end up misspaced or with the wrong width. This is a learned-coefficient, fixed-basis interpolation across timesteps -- the opposite of DDPM's approach, which shares one network across all $t$ and injects a sinusoidal position embedding into every residual block. Neither $J$ nor $w$ is ever given a numeric value in the paper -- treat both as unspecified.
 
-The mean and diagonal covariance outputs are parameterized as small perturbations around the forward kernel itself, $\Sigma_{ii} = \sigma\big(z^\Sigma_i + \sigma^{-1}(\beta_t)\big)$ and $\mu_i = (x_i - z^\mu_i)(1-\Sigma_{ii}) + z^\mu_i$ (Eqs. 64-65) -- a network outputting all zeros recovers the forward kernel's variance exactly and its mean to first order in $\beta_t$ ($x_i(1-\beta_t)$ vs. the forward kernel's $x_i\sqrt{1-\beta_t}$; the two agree as $\beta_t \to 0$ but diverge at the large $\beta_t$ this schedule reaches near $t=T$).
+The mean and diagonal covariance outputs are parameterized as small perturbations around the forward kernel itself, $\Sigma_{ii} = \sigma\big(z^\Sigma_i + \sigma^{-1}(\beta_t)\big)$ and $\mu_i = (x_i - z^\mu_i)(1-\Sigma_{ii}) + z^\mu_i$ (Eqs. 65-66) -- a network outputting all zeros recovers the forward kernel's variance exactly and its mean to first order in $\beta_t$ ($x_i(1-\beta_t)$ vs. the forward kernel's $x_i\sqrt{1-\beta_t}$; the two agree as $\beta_t \to 0$ but diverge at the large $\beta_t$ this schedule reaches near $t=T$).
 
 ### 5. Two ideas that resurfaced later, under different names
 
 Both rediscovered under new names well after 2015, and this paper rarely gets cited for either.
 
-**The entropy bound.** Section 2.6 (Eq. 24) gives an analytic two-sided bound on each reverse step's conditional entropy, purely in terms of the forward process:
+**The entropy bound.** Section 2.6 (Eq. 25) gives an analytic two-sided bound on each reverse step's conditional entropy, purely in terms of the forward process:
 
 $$
-H_q(X^{(t)}\mid X^{(t-1)}) + H_q(X^{(t-1)}\mid X^{(0)}) - H_q(X^{(t)}\mid X^{(0)}) \;\le\; H_q(X^{(t-1)}\mid X^{(t)}) \;\le\; H_q(X^{(t)}\mid X^{(t-1)}). \tag{24}
+H_q(X^{(t)}\mid X^{(t-1)}) + H_q(X^{(t-1)}\mid X^{(0)}) - H_q(X^{(t)}\mid X^{(0)}) \;\le\; H_q(X^{(t-1)}\mid X^{(t)}) \;\le\; H_q(X^{(t)}\mid X^{(t-1)}). \tag{25}
 $$
 
 DDPM cites exactly this result to justify its two fixed choices of reverse variance, $\sigma_t^2 \in \{\beta_t, \tilde\beta_t\}$, as "the two extreme choices corresponding to upper and lower bounds on reverse process entropy."
 
-**Classifier guidance, six years early.** Appendix C derives sampling from a *perturbed* model $\tilde p(x^{(0)}) \propto p(x^{(0)})\, r(x^{(0)})$ -- multiplying the learned distribution by another function $r$, e.g. a delta function on observed pixels for inpainting, or a likelihood term for denoising. Table App.1's perturbed Gaussian reverse kernel, derived at Eq. 61, is:
+**Classifier guidance, six years early.** Appendix C derives sampling from a *perturbed* model $\tilde p(x^{(0)}) \propto p(x^{(0)})\, r(x^{(0)})$ -- multiplying the learned distribution by another function $r$, e.g. a delta function on observed pixels for inpainting, or a likelihood term for denoising. Table App.1's perturbed Gaussian reverse kernel, derived at Eq. 62, is:
 
 $$
 \tilde p(x^{(t-1)}\mid x^{(t)}) = \mathcal{N}\!\Big(x^{(t-1)};\; f_\mu(x^{(t)},t) + f_\Sigma(x^{(t)},t)\, \nabla \log r(x^{(t-1)})\Big|_{x^{(t-1)} = f_\mu(x^{(t)},t)},\;\; f_\Sigma(x^{(t)},t)\Big).
@@ -231,7 +233,7 @@ Strip the notation and this says: **shift the reverse-step mean by the covarianc
 | **CIFAR-10** | **5.4 ± 0.2 bits/pixel** | **11.5 ± 0.2 bits/pixel** |
 | MNIST | see Table 2 | see Table 2 |
 
-_Table 1 (numbers from the paper, Table 1; see Eq. 12 in the paper for the definition of $K$). $L_{\mathrm{null}}$ is the log-likelihood of the base distribution $\pi(x^{(0)})$ scored on the same data -- the right column is the improvement over that null model. All datasets except Binary Heartbeat were rescaled to unit variance before computing log-likelihood, and CIFAR-10 is the only row carrying an error bar (from the released reference implementation's standard-error report). CIFAR-10 is bold as the highest $K$ in the table._
+_Table 1 (numbers from the paper, Table 1; see Eq. 13 in the paper for the definition of $K$). $L_{\mathrm{null}}$ is the log-likelihood of the base distribution $\pi(x^{(0)})$ scored on the same data -- the right column is the improvement over that null model. All datasets except Binary Heartbeat were rescaled to unit variance before computing log-likelihood, and CIFAR-10 is the only row carrying an error bar (from the released reference implementation's standard-error report). CIFAR-10 is bold as the highest $K$ in the table._
 
 Two caveats. These are differential-entropy-style bounds on unit-variance-rescaled continuous data, so **they are not on the same scale as modern bits/dim figures** on 8-bit discrete pixels (DDPM's $\le 3.75$ bits/dim on CIFAR-10) -- don't compare directly.
 
@@ -270,7 +272,7 @@ An exact match to four significant figures. Twenty independent Bernoulli($0.5$) 
 
 ### The two conditional demonstrations
 
-The paper exercises the Eq. 61 machinery twice: on CIFAR-10 (Figure 3), holdout images corrupted with Gaussian noise at SNR = 1 are run through the perturbed reverse chain to produce a **sample** from the posterior over denoised images -- an actual draw, not a MAP estimate or conditional mean; and on bark textures (Figure 5, Lazebnik et al. 2005), a 100×100 center region replaced with isotropic Gaussian noise is inpainted the same way, $r(x^{(0)})$ a delta function on known pixels and a constant on missing ones (the exact-multiplication case §2.5.3 covers cleanly). Neither figure is reproduced here for the licensing reasons noted at the top.
+The paper exercises the Eq. 62 machinery twice: on CIFAR-10 (Figure 3), holdout images corrupted with Gaussian noise at SNR = 1 are run through the perturbed reverse chain to produce a **sample** from the posterior over denoised images -- an actual draw, not a MAP estimate or conditional mean; and on bark textures (Figure 5, Lazebnik et al. 2005), a 100×100 center region replaced with isotropic Gaussian noise is inpainted the same way, $r(x^{(0)})$ a delta function on known pixels and a constant on missing ones (the exact-multiplication case §2.5.3 covers cleanly). Neither figure is reproduced here for the licensing reasons noted at the top.
 
 ---
 
@@ -281,7 +283,7 @@ This paper reads, eleven years later, less like "one interesting idea" and more 
 ### Strengths
 
 - **The core argument is genuinely elegant.** Restricting the forward process to a simple form, and arguing the reverse can share that form (Feller's small-step result), sidesteps the "train a good inference network" problem VAEs wrestle with -- by construction, not regularization.
-- **The math is more complete than it gets credit for.** The variational bound (Eqs. 10-14), the entropy bounds (Eq. 24), and the guidance mechanism (Eq. 61) are all derived rigorously in the appendices, not asserted.
+- **The math is more complete than it gets credit for.** The variational bound (Eqs. 10-15), the entropy bounds (Eq. 25), and the guidance mechanism (Eq. 62) are all derived rigorously in the appendices, not asserted.
 - **It's honest about being a lower bound.** Every reported number is framed as $K \le L$, tight only in the quasi-static limit.
 - **The retraction (footnote 3) is a good look, not a bad one.** Catching and correcting a measurement artifact before publication, with a footnote explaining exactly what happened, is rigor a lot of papers skip.
 
@@ -295,7 +297,7 @@ This paper reads, eleven years later, less like "one interesting idea" and more 
 
 ### Open Questions / My Take
 
-The implementer's-seat framing of this review comes from [the companion audit]({% post_url 2026-07-22-dpm-mnist-audit %}): its reimplementation still doesn't produce recognizable MNIST digits from pure noise, even after fixing the missing-forward-posterior defect this paper's Eq. 14 is built around, though the denoiser itself demonstrably works (see that post for the full picture). That gap isn't evidence against anything in this paper -- rereading it closely mainly surfaced more places a from-scratch implementation can silently diverge than expected: the bump-basis time-conditioning, the exact $\beta$ schedule, the two-pathway architecture, the $\beta_1$ edge case.
+The implementer's-seat framing of this review comes from [the companion audit]({% post_url 2026-07-22-dpm-mnist-audit %}): its reimplementation still doesn't produce recognizable MNIST digits from pure noise, even after fixing the missing-forward-posterior defect this paper's Eq. 15 is built around, though the denoiser itself demonstrably works (see that post for the full picture). That gap isn't evidence against anything in this paper -- rereading it closely mainly surfaced more places a from-scratch implementation can silently diverge than expected: the bump-basis time-conditioning, the exact $\beta$ schedule, the two-pathway architecture, the $\beta_1$ edge case.
 
 What I'd want to see next: a from-scratch, paper-faithful (not DDPM-flavored) reimplementation reporting the same *unnormalized*, unit-variance-rescaled bits/pixel numbers this paper reports, so the 5.4 ± 0.2 CIFAR-10 and 1.489 dead-leaves figures above are checkable against a modern run rather than only against the paper's own 2015-era Theano code. I'm not aware of anyone who has done that.
 
@@ -305,5 +307,5 @@ What I'd want to see next: a from-scratch, paper-faithful (not DDPM-flavored) re
 - **Paper** -- Sohl-Dickstein, Weiss, Maheswaranathan & Ganguli, *Deep Unsupervised Learning using Nonequilibrium Thermodynamics*, ICML 2015 ([arXiv:1503.03585](https://arxiv.org/abs/1503.03585))
 - **Reference implementation** -- [Sohl-Dickstein/Diffusion-Probabilistic-Models](https://github.com/Sohl-Dickstein/Diffusion-Probabilistic-Models) (Theano/Blocks)
 - **Korean review** -- 최민서, ["Deep Unsupervised Learning using Nonequilibrium Thermodynamics" 논문 리뷰](https://outta.tistory.com/109), OUTTA AI Tech Blog, 2025-01-03
-- **Successor** -- Ho, Jain & Abbeel, *Denoising Diffusion Probabilistic Models*, NeurIPS 2020 ([arXiv:2006.11239](https://arxiv.org/abs/2006.11239)) -- keeps this paper's forward kernel and variational bound; fixes $\beta$ (footnote 2 said that was fine); replaces the learned reverse variance with two fixed choices justified by this paper's Eq. 24; reparameterizes the mean as noise prediction
-- **Related** -- Dhariwal & Nichol, *Diffusion Models Beat GANs on Image Synthesis*, NeurIPS 2021 ([arXiv:2105.05233](https://arxiv.org/abs/2105.05233)) -- the paper usually credited for classifier guidance, structurally identical to this paper's Eq. 61
+- **Successor** -- Ho, Jain & Abbeel, *Denoising Diffusion Probabilistic Models*, NeurIPS 2020 ([arXiv:2006.11239](https://arxiv.org/abs/2006.11239)) -- keeps this paper's forward kernel and variational bound; fixes $\beta$ (footnote 2 said that was fine); replaces the learned reverse variance with two fixed choices justified by this paper's Eq. 25; reparameterizes the mean as noise prediction
+- **Related** -- Dhariwal & Nichol, *Diffusion Models Beat GANs on Image Synthesis*, NeurIPS 2021 ([arXiv:2105.05233](https://arxiv.org/abs/2105.05233)) -- the paper usually credited for classifier guidance, structurally identical to this paper's Eq. 62

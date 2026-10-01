@@ -15,6 +15,8 @@ mermaid: true
 
 While writing test documentation, I kept switching between Communication and Sequence diagrams without a clear reason. One reviewer asked: "Why did you use a sequence diagram here but a communication diagram there?" I didn't have a good answer. After researching the UML spec and experimenting with both, I finally understood when to use each.
 
+> The comparison table and example below are also reused in [API Test Scenario Documentation Best Practices]({% post_url 2025-12-24-test-scenario-documentation-best-practices %}).
+
 ---
 
 ## Same Scenario, Different Diagrams

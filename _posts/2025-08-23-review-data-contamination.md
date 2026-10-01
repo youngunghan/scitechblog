@@ -7,6 +7,7 @@ description: "Review of a critical study on data contamination in LLMs, question
 image:
   path: assets/img/posts/paper-reviews/contamination-factor.png
   alt: Contamination Factor Analysis
+author: seoultech
 ---
 
 > **Note**: This is a review of the paper **"Investigating Data Contamination for Pre-training Language Models"** ([arXiv:2401.06059](https://arxiv.org/abs/2401.06059), 2024).

@@ -7,6 +7,7 @@ description: "A deep dive into DreamBooth (CVPR 2023), a method for personalizin
 image:
   path: assets/img/posts/paper-reviews/dreambooth-teaser.png
   alt: DreamBooth Teaser
+author: seoultech
 math: true
 ---
 

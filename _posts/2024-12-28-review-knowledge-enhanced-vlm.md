@@ -7,6 +7,7 @@ description: "Review of Knowledge-enhanced Auto Diagnosis (KAD), a model that in
 image:
   path: assets/img/posts/paper-reviews/kad-overview.png
   alt: KAD Overview
+author: seoultech
 ---
 
 > **Note**: This is a review of the paper **"Knowledge-enhanced Visual-Language Pre-training on Chest Radiology Images"** (Nature Communications 2023, [arXiv:2302.14042](https://arxiv.org/abs/2302.14042)).
@@ -19,7 +20,7 @@ image:
 ## Why I Read This Paper
 There have been many attempts to apply Vision-Language Models (VLMs) to the medical AI field, but simply aligning images with text, like CLIP, has clear limitations. In medical data, the relationships between specialized terms (e.g., "Pneumonia", "Pneumothorax")—the Knowledge Graph—are crucial.
 
-This paper (KAD) tackles the question, **"How can we inject the domain knowledge possessed by doctors into the model?"** by taking a direct approach using the UMLS, a massive medical knowledge graph. The result that its **zero-shot performance matched or exceeded the average of three radiologists (by F1 and MCC) on the five CheXpert competition pathologies** was particularly impressive, making it a must-read for any medical AI researcher.
+This paper (KAD) tackles the question, **"How can we inject the domain knowledge possessed by doctors into the model?"** by taking a direct approach using the UMLS, a massive medical knowledge graph. The result that its **zero-shot performance was superior to the average of three radiologists (by F1 and MCC) on three of the five CheXpert competition pathologies, with statistical significance** was particularly impressive, making it a must-read for any medical AI researcher.
 
 ---
 
@@ -41,7 +42,7 @@ Generic medical VLMs such as **CLIP** and **ConVIRT** align images with raw repo
 ### a. Knowledge Base & Encoder
 The authors construct a knowledge base using UMLS, which contains medical concepts (entities) and their relationships (triplets).
 -   **Knowledge Graph**: Represents concepts and their relations (e.g., "Pneumonia" is a finding in "Lung").
--   **Knowledge Encoder**: A text encoder (based on PubMedBERT) is pre-trained on this knowledge graph using contrastive learning. This ensures that the text embeddings capture the semantic relationships defined in the medical ontology.
+-   **Knowledge Encoder**: A text encoder (initialized from UMLS-BERT; the official repo pretrains it from `GanjinZero/UMLSBert_ENG`) is pre-trained on this knowledge graph using contrastive learning. This ensures that the text embeddings capture the semantic relationships defined in the medical ontology.
 
 ### b. Image-Text Contrastive Learning
 The core of KAD is the alignment of chest X-ray images with radiology reports.
@@ -71,7 +72,7 @@ _Table 1: KAD zero-shot AUC scores on the PadChest dataset. KAD significantly ou
 
 ### Generalization to Unseen Classes
 A key strength of KAD is its zero-shot and few-shot capabilities.
--   **Zero-shot**: KAD achieves impressive performance on unseen pathologies. On the CheXpert benchmark specifically, its zero-shot predictions match or exceed the average of three expert radiologists on the five competition pathologies (measured by F1 and MCC), though this is a result on that particular benchmark rather than a blanket claim across all settings.
+-   **Zero-shot**: KAD achieves impressive performance on unseen pathologies. On the CheXpert benchmark specifically, its zero-shot predictions are superior to the average of three expert radiologists on three of the five competition pathologies with statistical significance (measured by F1 and MCC), though this is a result on that particular benchmark rather than a blanket claim across all settings.
 -   **Data Efficiency**: In fine-tuning settings with only 1% of labeled data, KAD significantly outperforms existing state-of-the-art models.
 
 ![KAD Qualitative Results](/assets/img/posts/paper-reviews/kad-results-qualitative.png)
@@ -88,7 +89,7 @@ KAD's contribution is injecting a structured medical **knowledge graph (UMLS)** 
 
 ### Limitations
 - Scope is **chest X-rays** only; transfer to other modalities/organs is untested here, and the pipeline depends on the quality of UMLS and the RadGraph entity extractor.
-- The "matches/exceeds three radiologists" result is specific to the five CheXpert competition pathologies (by F1/MCC) — not a general clinical claim.
+- The "superior to three radiologists" result covers three of the five CheXpert competition pathologies, with statistical significance (by F1/MCC) — not a general clinical claim.
 - AUC and attention-overlap are not clinical evidence: real trust needs prospective validation, calibration, and workflow study.
 
 ### Open Questions / My Take

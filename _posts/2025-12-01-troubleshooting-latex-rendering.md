@@ -7,6 +7,7 @@ description: "Resolving the issue where MathJax formulas display as raw text by 
 image:
   path: assets/img/posts/troubleshooting/latex_thumbnail.png
   alt: LaTeX Rendering Issue Thumbnail
+author: seoultech
 math: true
 ---
 

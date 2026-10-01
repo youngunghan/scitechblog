@@ -7,6 +7,7 @@ description: "Resolving the 'internal image does not exist' error caused by doub
 image:
   path: assets/img/posts/troubleshooting/thumbnail.png
   alt: Troubleshooting Log
+author: seoultech
 ---
 
 ## Introduction

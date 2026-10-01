@@ -26,7 +26,7 @@ Before diving into details, here are the most common causes of PDF export failur
 
 | Trap | Problem | Solution |
 |------|---------|----------|
-| **Parser-Breaking Tokens** | `AND`, `OR` can break edge labels | Use `_AND_`, `_OR_` |
+| **Exporter-Dependent Tokens** | `AND`, `OR` broke edge labels in my export pipeline (not a Mermaid grammar rule) | Use `_AND_`, `_OR_` |
 | **Angle Brackets** | `<row>` looks like HTML | Escape as `&lt;row&gt;`, quote, or drop the brackets (quick hack: add non-English, e.g. `<해당row>`) |
 | **Real HTML Tags** | `<meta>`, `<div>` consistently failed in my export pipeline | Escape as `&lt;meta&gt;`, quote, or rename (quick hack: `<메타>`, `<구역>`) |
 
@@ -50,10 +50,12 @@ flowchart LR
 
 | Token | Status | Alternative |
 |---------|--------|-------------|
-| `AND` | Error | `_AND_` |
-| `OR` | Error | `_OR_` |
-| `NOT` | Usually OK | `_NOT_` (safer) |
-| `IN` | Usually OK | `_IN_` (safer) |
+| `AND` | Failed in my exporter | `_AND_` |
+| `OR` | Failed in my exporter | `_OR_` |
+| `NOT` | OK in my exporter | `_NOT_` (safer) |
+| `IN` | OK in my exporter | `_IN_` (safer) |
+
+These statuses describe the Markdown PDF extension's bundled renderer in my pipeline, not the Mermaid grammar — a current Mermaid parses all four tokens in quoted labels. For the re-test that separated the two layers, see the companion post [Troubleshooting Mermaid Diagram Syntax in Markdown PDF Export]({% post_url 2025-12-24-troubleshooting-mermaid-diagram-syntax %}).
 
 The most portable fix is to rephrase the whole edge label so the operator words never appear at all (e.g. `q: cond1 + cond2` or `q: all conditions`).
 
@@ -181,7 +183,7 @@ flowchart LR
 
 | Problem | Quick Fix |
 |---------|-----------|
-| `AND`/`OR` errors | `_AND_`/`_OR_` |
+| `AND`/`OR` failed in my exporter | `_AND_`/`_OR_` (defensive) |
 | `<english>` fails | Escape `&lt;english&gt;`, quote, or remove (quick hack: `<한글>`) |
 | `<meta>` fails | Escape `&lt;meta&gt;` or rename `META` (quick hack: `<메타>`) |
 | Korean is broken | Add Noto Sans KR font |
