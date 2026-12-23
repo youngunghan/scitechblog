@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!--
+  Cover of the post "Polishing Jekyll Chirpy": the same badges in a paragraph, where the
+  theme centers every image on its own (top), and in the flex row the post recommends
+  (bottom). The "p > a" rule is the one in _sass/base/_typography.scss; the .badge-row
+  rule is the post's CSS. The badges are drawn here as inline SVG; nothing is downloaded.
+
+  Run from the repository root with Chrome or Chromium (the window is the 1200x630 cover):
+    chromium --headless --hide-scrollbars --window-size=1200,630 \
+      --screenshot="$PWD/assets/img/posts/polishing/badges-fix.png" "file://$PWD/tools/figures/badge-row.html"
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Badge row: in a paragraph and in a flex div</title>
+<style>
+  /* The home page card crops the sides of a cover, so everything stays in a narrow
+     middle column. zoom 3.5 turns the 343x180 layout into the 1200x630 picture. */
+  html { zoom: 3.5; background: #fff; }
+  body { width: 343px; margin: 0; overflow: hidden; color: #24292f;
+         font: 13px/16px Verdana, "DejaVu Sans", sans-serif; }
+  section { width: 142px; margin: 0 auto; padding-top: 13px; }
+  h1 { margin: 0 0 5px; font-size: 13px; }
+  img { display: block; }
+
+  /* The width of the paragraph moves the whole row, not the gaps between its badges. */
+  p { width: 56px; height: 20px; margin: 0 0 5px; white-space: nowrap; font-size: 11px; line-height: 20px; }
+  p > a { display: inline-flex; vertical-align: top; position: relative; left: 50%; transform: translateX(-50%); }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .badge-row + .badge-row { margin-top: 5px; }
+</style>
+</head>
+<body>
+<section>
+<h1>In a paragraph</h1>
+<p>
+  <a><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='20'%3E%3Crect width='52' height='20' rx='3' fill='%231f6feb'/%3E%3Ctext x='26' y='14' text-anchor='middle' font-family='Verdana,DejaVu Sans,sans-serif' font-size='11' fill='%23fff'%3EPython%3C/text%3E%3C/svg%3E" alt="Python"/></a>
+  <a><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20'%3E%3Crect width='28' height='20' rx='3' fill='%2357606a'/%3E%3Ctext x='14' y='14' text-anchor='middle' font-family='Verdana,DejaVu Sans,sans-serif' font-size='11' fill='%23fff'%3EC%3C/text%3E%3C/svg%3E" alt="C"/></a>
+</p>
+<p>
+  <a><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='20'%3E%3Crect width='56' height='20' rx='3' fill='%23bc4c00'/%3E%3Ctext x='28' y='14' text-anchor='middle' font-family='Verdana,DejaVu Sans,sans-serif' font-size='11' fill='%23fff'%3EPyTorch%3C/text%3E%3C/svg%3E" alt="PyTorch"/></a>
+  <a><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='20'%3E%3Crect width='76' height='20' rx='3' fill='%2324292f'/%3E%3Ctext x='38' y='14' text-anchor='middle' font-family='Verdana,DejaVu Sans,sans-serif' font-size='11' fill='%23fff'%3ETensorFlow%3C/text%3E%3C/svg%3E" alt="TensorFlow"/></a>
+</p>
+</section>
+<section>
+<h1>In a flex div</h1>
+<div class="badge-row">
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='20'%3E%3Crect width='52' height='20' rx='3' fill='%231f6feb'/%3E%3Ctext x='26' y='14' text-anchor='middle' font-family='Verdana,DejaVu Sans,sans-serif' font-size='11' fill='%23fff'%3EPython%3C/text%3E%3C/svg%3E" alt="Python"/>
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20'%3E%3Crect width='28' height='20' rx='3' fill='%2357606a'/%3E%3Ctext x='14' y='14' text-anchor='middle' font-family='Verdana,DejaVu Sans,sans-serif' font-size='11' fill='%23fff'%3EC%3C/text%3E%3C/svg%3E" alt="C"/>
+</div>
+<div class="badge-row">
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='20'%3E%3Crect width='56' height='20' rx='3' fill='%23bc4c00'/%3E%3Ctext x='28' y='14' text-anchor='middle' font-family='Verdana,DejaVu Sans,sans-serif' font-size='11' fill='%23fff'%3EPyTorch%3C/text%3E%3C/svg%3E" alt="PyTorch"/>
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='20'%3E%3Crect width='76' height='20' rx='3' fill='%2324292f'/%3E%3Ctext x='38' y='14' text-anchor='middle' font-family='Verdana,DejaVu Sans,sans-serif' font-size='11' fill='%23fff'%3ETensorFlow%3C/text%3E%3C/svg%3E" alt="TensorFlow"/>
+</div>
+</section>
+</body>
+</html>

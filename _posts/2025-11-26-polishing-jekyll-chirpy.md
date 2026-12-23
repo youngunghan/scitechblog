@@ -7,12 +7,15 @@ tags: [jekyll, chirpy, troubleshooting, ui-ux, markdown]
 author: seoultech
 image:
   path: assets/img/posts/polishing/badges-fix.png
-  alt: Badge Layout Fix
+  alt: "Placeholder badges: in a paragraph two of them overlap and two drift apart; in a flex div the gaps are equal"
 ---
 
 ## Introduction
 
 Beyond the major migration tasks and the visitor counter saga, refining a blog involves solving numerous small but annoying issues. This post details three specific "polishing" problems encountered during the setup of this blog and how they were resolved.
+
+> **Update (2026-12).** The diagnostic steps used to include `bundle exec jekyll console`, which is not a built-in Jekyll command; they now use the verbose build log. The conclusion also no longer names future dates as the cause of the missing post. The badge section blamed Markdown for the overlap; the cause is a theme rule that centers each image in a paragraph on its own.
+{: .prompt-info }
 
 ## Problem 1: The "Missing" Blog Post
 
@@ -25,21 +28,29 @@ The original incident record does **not** establish the root cause. Jekyll does 
 date: 2025-11-26 ...
 ```
 
-However, the recorded timestamp was already in the past relative to the relevant build, and the Git history shows the post working after the year was restored to 2025. That evidence does not support a future-date diagnosis. The actual cause could have been an earlier unrecorded front matter state, build cache, branch mismatch, filename/date parsing, or another transient deployment condition.
+However, the recorded timestamp was already in the past relative to the relevant build, and the Git history shows that the year was later set back to 2025. That evidence does not support a future-date diagnosis. The actual cause could have been an earlier unrecorded front matter state, build cache, branch mismatch, filename/date parsing, or another transient deployment condition. A failed link check is also possible: it stops the deployment even when the Jekyll build passes, and the commit right after the one that added the guide fixed HTML-Proofer errors in it.
 
 ### Solution
 The durable fix is a diagnostic sequence rather than changing the year until the post appears:
 
 ```bash
-bundle exec jekyll build --trace
+log=$(mktemp)                                    # a private file outside the site folder
+bundle exec jekyll build --verbose --trace > "$log" 2>&1
+grep '_posts/.*blog-migration' "$log"            # use part of the missing post's file name
+ls _site/posts/ | grep 'blog-migration'          # was a folder written for it?
 bundle exec jekyll doctor
-bundle exec jekyll console
-# In the console: site.posts.docs.map { |post| [post.date, post.path] }
 ```
 
-Check the build's branch and commit, YAML parsing, `_posts/YYYY-MM-DD-...` filename, `date` with timezone, `published`/`hidden` flags, and whether `--future` changes the result. Clear `.jekyll-cache` only after preserving the failing state and logs.
+Keep the log outside the site folder. Jekyll copies files it does not exclude into `_site`, and this log contains local paths and the file names of unpublished posts.
 
-**Lesson:** Jekyll's future-date rule is a useful check, not a root cause without timestamp evidence. Record the failing build commit and inspect `site.posts` before assigning causality.
+In the verbose log, a post that Jekyll found in `_posts` has a `Reading:` line. Two common cases look like this:
+
+- **Future-dated post:** the log also says `Skipping: _posts/... has a future date`, and there is no folder for it in `_site/posts/`. Building with `--future` writes it.
+- **`published: false`:** there is the `Reading:` line but no `Skipping:` line, and again no folder. Building with `--unpublished` writes it.
+
+Check whether the deploy job ran, the build's branch and commit, YAML parsing, `_posts/YYYY-MM-DD-...` filename, `date` with timezone, `published`/`hidden` flags, and whether `--future` changes the result. Clear `.jekyll-cache` only after preserving the failing state and logs.
+
+**Lesson:** Jekyll's future-date rule is a useful check, not a root cause without timestamp evidence. Record the failing build commit and check what the build read and wrote before assigning causality.
 
 ## Problem 2: Overlapping Badges in "About" Page
 
@@ -50,18 +61,18 @@ Using standard Markdown syntax:
 ![Python](...) ![C](...)
 ```
 Resulted in badges that were either:
-- Squashed together with no spacing
+- Squashed together with little or no spacing
 - Wrapped unpredictably
 - Overlapping vertically on smaller screens
 
 ### Root Cause
-Markdown's image handling is often too simplistic for complex layouts. It wraps images in paragraph tags but doesn't provide fine-grained control over margins or vertical alignment.
+The cause is the theme, not Markdown. Chirpy wraps an image in a popup link and centers every such link that sits directly in a paragraph, with `left: 50%` and `transform: translateX(-50%)`. Each badge therefore moves by its own amount, which depends on its width, and the gap between two neighbors becomes `whitespace + (left width - right width) / 2`. A badge that is clearly wider than the one before it overlaps it, and a narrower one drifts away. In a rebuild of the old badge rows, TensorFlow (91 px wide) covered the last 7 px of PyTorch (71 px), while C (35 px) stood 19 px away from Python (67 px). The vertical overlap in the list above did not occur in the rebuild. `<img>` tags inside a `<p>` behave exactly like Markdown images.
 
 ### Solution
 I switched to raw HTML to control the layout precisely:
-1.  Used `<img>` tags instead of Markdown syntax.
-2.  Added non-breaking spaces (`&nbsp;`) for consistent horizontal spacing.
-3.  Wrapped them in a `<div>` or `<p>` with specific alignment classes if needed.
+1.  Used `<img>` tags instead of Markdown syntax (this alone does not change the spacing).
+2.  Added non-breaking spaces (`&nbsp;`) for more horizontal spacing. They widen every gap by about 7 px, which hides most of the overlap but leaves the gaps uneven.
+3.  Wrapped them in a `<div>` or `<p>` with specific alignment classes if needed. Of the two, only the `<div>` avoids the centering, because the theme's rule applies to images directly inside a `<p>`.
 
 **Quick fix:** chain non-breaking spaces between the images.
 
@@ -71,7 +82,7 @@ I switched to raw HTML to control the layout precisely:
 <img src="..." alt="C"/>
 ```
 
-**Recommended:** wrap the badges in a flex container and control spacing with CSS `gap`. This is more consistent and responsive than chaining `&nbsp;`.
+**Recommended:** wrap the badges in a flex container and control spacing with CSS `gap`. This is more consistent and responsive than chaining `&nbsp;`. The container has to be a `<div>`: in a flex `<p>`, the theme still shifts every badge.
 
 ```html
 <div class="badge-row">
@@ -89,14 +100,14 @@ I switched to raw HTML to control the layout precisely:
 }
 ```
 
-*Note: Chaining `&nbsp;` works as a quick fix, but CSS/flexbox (e.g. a flex container with `gap`) or Shields.io's own spacing options are generally preferable for consistent, responsive layout.*
+*Note: To keep Markdown images, give each badge the theme's `normal` class, as in `![Python](...){: .normal }`. It switches the centering off, so the gap is only the whitespace between the badges (about 3 px).*
 
-**Lesson:** Markdown can't control image layout — for a badge row use a flex container with CSS `gap`; chaining `&nbsp;` is only a quick fix.
+**Lesson:** Look at what the theme does to images before blaming Markdown. For a badge row, use a flex `<div>` with CSS `gap`; chaining `&nbsp;` is only a quick fix.
 
 ## Problem 3: Broken Menu Links in the Legacy WENIVLOG Site
 
 ### Symptom
-Before the migration was complete, the **WENIVLOG** sidebar menu items (Categories, Tags) stopped working and led to 404 pages. This incident belongs to the legacy source site, not to Chirpy's current navigation implementation.
+Before the migration was complete, the menu links of the old **WENIVLOG** site stopped working and led to 404 pages. This incident belongs to the legacy source site, not to Chirpy's current navigation implementation.
 
 ### Root Cause
 This was a classic **regression** in the old WENIVLOG configuration.
@@ -107,18 +118,18 @@ This was a classic **regression** in the old WENIVLOG configuration.
 The current Chirpy repository has no `local_blogMenu.json`. Chirpy builds its sidebar from `_tabs/` front matter and the site's `baseurl`, so searching this repository's history for that legacy JSON fix will not find it.
 
 ### Historical Solution
-For the WENIVLOG deployment, I re-applied the repository prefix in its JSON configuration:
+For the WENIVLOG deployment, I re-applied the repository prefix in its JSON configuration. The entries below illustrate the change (`repo-name` stands for the repository):
 
 **Before (broken):**
 
 ```json
-{ "url": "/categories/" }
+{ "name": "about.md", "download_url": "/menu/about.md" }
 ```
 
 **After (fixed in WENIVLOG):**
 
 ```json
-{ "url": "/scitechblog/categories/" }
+{ "name": "about.md", "download_url": "/repo-name/menu/about.md" }
 ```
 
 For Jekyll/Chirpy, do not reproduce this with hard-coded JSON links. Set `url` and `baseurl` in `_config.yml`, keep navigation pages in `_tabs/`, and use Jekyll's `relative_url` filter for custom internal links when a template does not already handle the base URL:
@@ -135,6 +146,6 @@ For Jekyll/Chirpy, do not reproduce this with hard-coded JSON links. Set `url` a
 
 Building a polished tech blog is an iterative process — "it works on my machine" is rarely the end of the story. Key takeaways:
 
-1. **Content visibility**: future-dated posts silently vanish — check `date` and `timezone` (or set `future: true`).
-2. **Layout**: use CSS/flexbox (not Markdown) for multi-image rows like badges.
+1. **Content visibility**: I did not establish why my post was missing. Check what the build read and wrote before blaming the date: future-dated posts (`date`, `timezone`, `future`) are only one of the things that can hide a post.
+2. **Layout**: use a flex `<div>` for multi-image rows like badges, because the theme centers every image in a paragraph on its own.
 3. **Regressions**: distinguish fixes in the legacy platform from the current implementation, and generate subpath-aware URLs from one `baseurl` setting.
