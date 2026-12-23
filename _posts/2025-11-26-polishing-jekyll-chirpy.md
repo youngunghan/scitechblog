@@ -82,7 +82,7 @@ I switched to raw HTML to control the layout precisely:
 <img src="..." alt="C"/>
 ```
 
-**Recommended:** wrap the badges in a flex container and control spacing with CSS `gap`. This is more consistent and responsive than chaining `&nbsp;`. The container has to be a `<div>`: in a flex `<p>`, the theme still shifts every badge.
+**Recommended:** wrap the badges in a flex container and control spacing with CSS `gap`. This is more consistent and responsive than chaining `&nbsp;`. Use a `<div>` for the container: in a flex `<p>`, the theme still shifts every badge.
 
 ```html
 <div class="badge-row">
@@ -118,15 +118,15 @@ This was a classic **regression** in the old WENIVLOG configuration.
 The current Chirpy repository has no `local_blogMenu.json`. Chirpy builds its sidebar from `_tabs/` front matter and the site's `baseurl`, so searching this repository's history for that legacy JSON fix will not find it.
 
 ### Historical Solution
-For the WENIVLOG deployment, I re-applied the repository prefix in its JSON configuration. The entries below illustrate the change (`repo-name` stands for the repository):
+For my old deployment, I re-applied the repository prefix in the JSON configuration. The entries below illustrate the change (`repo-name` stands for the repository). They assume code that requests `download_url` exactly as written. Since [February 2024](https://github.com/weniv/weniv_blog/commit/3b0549f4d5a456c250cb12cb42c8f9b9e8204626), WENIVLOG adds the repository name itself on a deployed site that uses this JSON file, so a newer copy must not have the prefix here.
 
-**Before (broken):**
+**Before (my deployment, broken):**
 
 ```json
 { "name": "about.md", "download_url": "/menu/about.md" }
 ```
 
-**After (fixed in WENIVLOG):**
+**After (my deployment, fixed):**
 
 ```json
 { "name": "about.md", "download_url": "/repo-name/menu/about.md" }
