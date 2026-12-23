@@ -15,78 +15,77 @@ mermaid: true
 
 I spent 2 hours debugging a Mermaid diagram that worked perfectly in VS Code's preview but crashed during PDF export. The error message was just "Syntax error in text" with no line number. After multiple trial-and-error sessions, I compiled this list of gotchas that I wish I knew earlier.
 
-> Most of this is an **empirical observation** from my VS Code Markdown-PDF (Chromium/Puppeteer) export pipeline, not documented Mermaid behavior: the renderer parses `<...>` as HTML, so a label like `<meta>` is read as an HTML tag and breaks the export. The only flowchart pitfalls Mermaid's docs warn about directly are the lowercase `end` keyword and edges starting with `o`/`x`.
+> The Mermaid failures in this post come from the export page itself. Markdown PDF puts the diagram source into a `<div class="mermaid">` element without escaping it, so the browser reads text such as `<row>` as an HTML tag before Mermaid sees it. This is not a Mermaid grammar rule. Mermaid's flowchart docs warn about other things: the lowercase `end` keyword, and node IDs that start with `o` or `x` immediately after a link, as in `A---oB`.
+{: .prompt-info }
+
+> **Update (2026-12).** An earlier version of this post blamed `AND`/`OR` in edge labels. That was a wrong first guess: both render in Mermaid 11.12.2 and 13.0.0. It also offered quoting and `&lt;row&gt;` as fixes, but quoting does not help, and `&lt;row&gt;` loses the text in 11.12.2. Use `#lt;row#gt;` or drop the brackets.
 {: .prompt-info }
 
 ---
 
-## The Three Common Traps
+## The Two Common Traps
 
-Before diving into details, here are the most common causes of PDF export failures:
+Before diving into details, here are the two causes behind the export failures in this post:
 
 | Trap | Problem | Solution |
 |------|---------|----------|
-| **Exporter-Dependent Tokens** | `AND`, `OR` broke edge labels in my export pipeline (not a Mermaid grammar rule) | Use `_AND_`, `_OR_` |
-| **Angle Brackets** | `<row>` looks like HTML | Escape as `&lt;row&gt;`, quote, or drop the brackets (quick hack: add non-English, e.g. `<해당row>`) |
-| **Real HTML Tags** | `<meta>`, `<div>` consistently failed in my export pipeline | Escape as `&lt;meta&gt;`, quote, or rename (quick hack: `<메타>`, `<구역>`) |
+| **Angle Brackets** | `<row>` is read as a tag | `#lt;row#gt;` or no brackets |
+| **Real HTML Tags** | `<div>` fails; `<br>`, `<meta>` can lose text | `#lt;div#gt;` or rename |
+
+The results below were checked by rebuilding the export page the way the extension does (its `template.html` and code-block callback, taken from the source of 2.2.0 and of 1.5.0, the release when this post was written) and rendering it in headless Chrome, in node and edge labels, with solid and dotted arrows. The export was not run from inside VS Code.
+
+The extension loads Mermaid from the `markdown-pdf.mermaidServer` setting. The default, `https://unpkg.com/mermaid/dist/mermaid.min.js`, has no version number, so it serves the latest release (13.0.0 on 2026-12-23). To stay on one version, set a URL such as `https://unpkg.com/mermaid@13.0.0/dist/mermaid.min.js`.
+
+Extension releases 2.0.0 (April 2026), 2.1.0 (May 2026), and 2.2.0 (July 2026) still insert the diagram unescaped. 2.1.0 started sanitizing raw HTML in the Markdown body, but a Mermaid code block does not pass through that step. 2.2.0 added a `Markdown PDF` output channel and the `Markdown PDF: Output Diagnostics` command, useful when you report an export problem.
 
 ---
 
-## Trap #1: Tokens That Can Break the Parser in Edge Labels
+## Trap #1: Angle Brackets = HTML?
 
-Some uppercase tokens like `AND` and `OR` can confuse the Mermaid parser when they appear in edge labels, leading to "Syntax error in text". To be precise: Mermaid only officially reserves the lowercase keyword `end`. The behavior below is best treated as a practical, defensive workaround rather than a documented list of reserved operators.
+The PDF exporter uses Puppeteer (headless Chrome). Before Chrome renders anything, the extension builds an HTML page, and your diagram source goes into it [as it is](https://github.com/yzane/vscode-markdown-pdf/blob/2.2.0/src/utils.ts#L429-L434):
 
-```mermaid
-flowchart LR
-    subgraph "Error"
-        A1[A] -->|"AND"| B1[B]
-    end
-    subgraph "Works"
-        A2[A] -->|"_AND_"| B2[B]
-    end
+```html
+<div class="mermaid">flowchart LR
+  A -.->|"200(rows=<row>)"| T
+</div>
 ```
 
-### Tokens to Watch For
-
-| Token | Status | Alternative |
-|---------|--------|-------------|
-| `AND` | Failed in my exporter | `_AND_` |
-| `OR` | Failed in my exporter | `_OR_` |
-| `NOT` | OK in my exporter | `_NOT_` (safer) |
-| `IN` | OK in my exporter | `_IN_` (safer) |
-
-These statuses describe the Markdown PDF extension's bundled renderer in my pipeline, not the Mermaid grammar — a current Mermaid parses all four tokens in quoted labels. For the re-test that separated the two layers, see the companion post [Troubleshooting Mermaid Diagram Syntax in Markdown PDF Export]({% post_url 2025-12-24-troubleshooting-mermaid-diagram-syntax %}).
-
-The most portable fix is to rephrase the whole edge label so the operator words never appear at all (e.g. `q: cond1 + cond2` or `q: all conditions`).
-
----
-
-## Trap #2: Angle Brackets = HTML?
-
-The PDF exporter uses Puppeteer (headless Chrome). Content in angle brackets can be interpreted as HTML tags.
+The browser parses this page first. It reads `<row>` as the start of an unknown element and closes that element where the `div` ends. Mermaid then reads the `div` contents back as HTML, gets a stray `</row>` as an extra last line, and reports a syntax error.
 
 ### Which Brackets Fail?
 
-| Content | Result | Why |
-|---------|--------|-----|
-| `<row>` | Error | Looks like HTML tag |
-| `<unchanged>` | Error | Looks like HTML tag |
-| `<1개>` | Works | Number makes it invalid HTML |
-| `<해당row>` | Works | Korean makes it invalid HTML |
+A `<` followed by an ASCII letter starts a tag.
 
-### Fix: Escape, Quote, or Remove the Brackets
+| In a label | Mermaid 11.12.2 | Mermaid 13.0.0 | Why |
+|------------|-----------------|----------------|-----|
+| `<row>` | Syntax error | Syntax error | A letter: tag |
+| `<unchanged>` | Syntax error | Syntax error | A letter: tag |
+| `<row해당>` | Syntax error | Syntax error | Letter first: tag |
+| `<1개>` | Shown as written | Shown as written | A digit: text |
+| `<해당row>` | Shown as written | Shown as written | Korean first: text |
 
-The robust fix is to stop the brackets from looking like HTML: escape them as HTML entities (`&lt;`/`&gt;`), wrap the text in quotes, or just drop the angle brackets entirely.
+### Fix: Use Entity Codes or Drop the Brackets
+
+Mermaid has its own [entity codes](https://mermaid.js.org/syntax/flowchart.html#entity-codes-to-escape-characters): `#lt;` for `<` and `#gt;` for `>`. The browser sees no tag, and Mermaid turns the codes back into brackets. Quoting and HTML entities look like fixes too, but they are not reliable:
+
+| In the source | Mermaid 11.12.2 | Mermaid 13.0.0 |
+|---------------|-----------------|----------------|
+| `"200(rows=<row>)"` | Syntax error | Syntax error |
+| `"200(rows=&lt;row&gt;)"` | Lost: `200(rows=)` | `200(rows=<row>)` |
+| `"200(rows=#lt;row#gt;)"` | `200(rows=<row>)` | `200(rows=<row>)` |
+| `"200(rows=row)"` | `200(rows=row)` | `200(rows=row)` |
+
+The quotes are Mermaid syntax, and the HTML parser runs before Mermaid, so they cannot protect the brackets.
 
 ```markdown
-Before (Error):
+Before (syntax error, even though the label is quoted):
 A -.->|"200(rows=<row>)"| T
 
-After (Works, escaped):
-A -.->|"200(rows=&lt;row&gt;)"| T
+After (works in both versions):
+A -.->|"200(rows=#lt;row#gt;)"| T
 ```
 
-As a secondary quick hack, adding a non-English character also makes the content invalid as HTML so the parser leaves it alone:
+As a secondary quick hack, a Korean character right after `<` also keeps the text from being read as a tag:
 
 ```markdown
 A -.->|"200(rows=<해당row>)"| T
@@ -94,16 +93,21 @@ A -.->|"200(rows=<해당row>)"| T
 
 ---
 
-## Trap #3: Real HTML Tag Names
+## Trap #2: Real HTML Tag Names
 
-If your placeholder happens to be a real HTML tag name, it **consistently failed in my VS Code Markdown PDF (Puppeteer) export pipeline**. The reliable fix is the same as Trap #2: escape the brackets as `&lt;`/`&gt;`, quote the text, or drop the brackets and rename the placeholder. Adding a non-English token (the Korean form below) is a secondary quick hack.
+A placeholder that happens to be a real HTML tag name is read as that tag, and what you see depends on the tag. A made-up name such as `<meta-value>` is a tag to the parser too:
 
-| Tag | Problem | Alternative |
-|-----|---------|-------------|
-| `<meta>` | Real HTML tag | `&lt;meta&gt;`, `META` (quick hack: `<메타>`) |
-| `<div>` | Real HTML tag | `&lt;div&gt;`, `DIV` (quick hack: `<구역>`) |
-| `<span>` | Real HTML tag | `&lt;span&gt;`, `SPAN` (quick hack: `<범위>`) |
-| `<br>` | Real HTML tag | Remove or use `/` |
+| In a label | Mermaid 11.12.2 | Mermaid 13.0.0 | Alternative |
+|------------|-----------------|----------------|-------------|
+| `<div>` | Syntax error | Syntax error | `#lt;div#gt;`, `DIV` |
+| `<span>` | Syntax error | Syntax error | `#lt;span#gt;`, `SPAN` |
+| `<meta-value>` | Syntax error | Syntax error | `#lt;meta-value#gt;` |
+| `<br>` | Line break | Line break | `#lt;br#gt;`, or use `/` |
+| `<meta>` | Text lost | Shown as written | `#lt;meta#gt;`, `META` |
+
+A syntax error at least tells you something is wrong. `<br>` and `<meta>` do not, so read the labels in the exported PDF.
+
+For how this diagnosis was narrowed down, see the companion post [Troubleshooting Mermaid Diagram Syntax in Markdown PDF Export]({% post_url 2025-12-24-troubleshooting-mermaid-diagram-syntax %}).
 
 ---
 
@@ -114,16 +118,10 @@ Before exporting to PDF, search for these patterns:
 ```mermaid
 flowchart TD
     Q1{Export Failed?}
-    Q1 -->|Yes| C1["Search: AND, OR"]
-    C1 --> F1["Replace with _AND_, _OR_"]
-    
-    F1 --> C2["Search: &lt;English-only&gt;"]
-    C2 --> F2["Escape/quote/remove (quick hack: add Korean &lt;한글&gt;)"]
-    
-    F2 --> C3["Search: &lt;meta&gt;, &lt;div&gt;, &lt;span&gt;"]
-    C3 --> F3["Escape/rename (quick hack: &lt;메타&gt;, &lt;구역&gt;)"]
-    
-    F3 --> Q2{Still Failing?}
+    Q1 -->|Yes| C1["Find labels like #lt;row#gt; or #lt;div#gt;"]
+    C1 --> F1["Use entity codes or drop the brackets"]
+
+    F1 --> Q2{Still Failing?}
     Q2 -->|Yes| A1["Export incrementally to find the problematic section"]
     Q2 -->|No| A2["Success!"]
 ```
@@ -147,7 +145,7 @@ If Korean appears as boxes, use a **local** stylesheet plus a system-installed K
 body { font-family: 'Noto Sans KR', sans-serif; }
 ```
 
-Install the **Noto Sans KR** font on the machine that runs the export (Chromium/Puppeteer uses installed system fonts for PDF). A bare `css2` Google Fonts URL only ships `@font-face` rules with no `body` `font-family`, so it wouldn't change the render font even if it loaded.
+Install the **Noto Sans KR** font on the machine that runs the export, because the browser looks up a plain `font-family` name among the installed fonts. A bare `css2` Google Fonts URL only ships `@font-face` rules with no `body` `font-family`, so it wouldn't change the render font even if it loaded.
 
 ### Page Layout Settings
 
@@ -183,10 +181,9 @@ flowchart LR
 
 | Problem | Quick Fix |
 |---------|-----------|
-| `AND`/`OR` failed in my exporter | `_AND_`/`_OR_` (defensive) |
-| `<english>` fails | Escape `&lt;english&gt;`, quote, or remove (quick hack: `<한글>`) |
-| `<meta>` fails | Escape `&lt;meta&gt;` or rename `META` (quick hack: `<메타>`) |
+| `<english>` fails | `#lt;english#gt;` or no brackets (hack: `<한글>`) |
+| `<br>`, `<meta>` can lose text | `#lt;br#gt;`, `#lt;meta#gt;`, `META` |
 | Korean is broken | Add Noto Sans KR font |
 | Export is slow | Split into smaller files |
 
-The extension is powerful once you know the workarounds. Most issues come from Mermaid diagrams - fix those first!
+The extension is powerful once you know the workarounds. Most of my issues came from Mermaid diagrams, so check those first.
