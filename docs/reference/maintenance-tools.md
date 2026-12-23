@@ -1,8 +1,8 @@
 # 유지보수 도구 레퍼런스
 
-> **범위:** 콘텐츠 감사, MathJax 설정과 썸네일 생성 도구. 사이트 실행은 [Quickstart](../tutorials/quickstart.md) 참고.
+> **범위:** 콘텐츠 감사, MathJax 설정, 썸네일·본문 그림 생성 도구. 사이트 실행은 [Quickstart](../tutorials/quickstart.md) 참고.
 > **대상:** 블로그 작성자 · 유지보수자.
-> **상태:** 구현 반영 — 기준일 2026-07-10.
+> **상태:** 구현 반영 — 기준일 2026-12-23.
 
 모든 명령은 저장소 루트에서 실행합니다. 루트 Python 도구와 `tools/`는 [_config.yml](../../_config.yml)의 `exclude`에 포함되어 배포되지 않습니다.
 
@@ -14,7 +14,14 @@
 | [generate_audit_report.py](../../generate_audit_report.py) `main()` | `_posts/*.md` | stdout 또는 `--output` Markdown | PyYAML |
 | [generate_thumbnail.py](../../tools/thumbnails/generate_thumbnail.py) | 글·스타일 상수 | 트러블슈팅 대표 이미지 | matplotlib |
 | [generate_latex_thumbnail.py](../../tools/thumbnails/generate_latex_thumbnail.py) | 글·스타일 상수 | LaTeX 대표 이미지 | matplotlib |
-| [generate_eval_thumbnails.py](../../tools/thumbnails/generate_eval_thumbnails.py) | 글·스타일 상수 | FID 글 대표 이미지 | matplotlib |
+| [generate_eval_thumbnails.py](../../tools/thumbnails/generate_eval_thumbnails.py) | 글·스타일 상수 | FID 글과 numbers-eat-pipelines 글의 대표 이미지 | matplotlib |
+| [matplotlib_string_axis.py](../../tools/figures/matplotlib_string_axis.py) | 스크립트 안의 가상 수치 | Matplotlib y축 글의 전후 비교 그림 `string-axis.png` | matplotlib, pandas |
+| [blog_fig_01_grid_fail.puml](../../tools/figures/plantuml-layout/blog_fig_01_grid_fail.puml) | PlantUML 원본 | PlantUML 글 Figure 1 (2x3 격자) | Java, PlantUML 1.2026.10 |
+| [blog_fig_02_wide_fail.puml](../../tools/figures/plantuml-layout/blog_fig_02_wide_fail.puml) | PlantUML 원본 | PlantUML 글 Figure 2 (가로 star) | Java, PlantUML 1.2026.10 |
+| [blog_fig_03_vertical_success.puml](../../tools/figures/plantuml-layout/blog_fig_03_vertical_success.puml) | PlantUML 원본 | PlantUML 글 Figure 3 겸 대표 이미지 (세로 stack) | Java, PlantUML 1.2026.10 |
+| [badge-row.html](../../tools/figures/badge-row.html) | 파일 안의 인라인 SVG 배지 | Jekyll polishing 글 대표 이미지 `badges-fix.png` | Chrome 또는 Chromium (headless) |
+| [contamination_repetition.py](../../tools/figures/contamination_repetition.py) | 스크립트 안의 수치 | `assets/img/posts/paper-reviews/contamination-factor.png` | matplotlib, Pillow |
+| [dpm_beta_schedule.py](../../tools/figures/dpm_beta_schedule.py) | 스크립트 안의 수식 | Diffusion 2015 리뷰의 스케줄 비교 그림 겸 대표 이미지 `assets/img/posts/paper-reviews/dpm-beta-schedule.png` | matplotlib, NumPy, Pillow |
 
 ## 2. MathJax 설정
 
@@ -42,12 +49,31 @@ python tools/thumbnails/generate_latex_thumbnail.py
 python tools/thumbnails/generate_eval_thumbnails.py
 ```
 
+본문 그림과 일부 대표 이미지의 원본은 `tools/figures/`에 있습니다.
+
+```bash
+python tools/figures/matplotlib_string_axis.py
+python tools/figures/contamination_repetition.py
+python tools/figures/dpm_beta_schedule.py
+
+# PlantUML 1.2026.10, 내장 Smetana 레이아웃 (Graphviz 불필요)
+# jar는 https://github.com/plantuml/plantuml/releases/tag/v1.2026.10 에서 받아 저장소 밖에 둡니다(루트에 두면 사이트 빌드에 복사됩니다).
+PLANTUML_JAR="$HOME/Downloads/plantuml-1.2026.10.jar"
+java -jar "$PLANTUML_JAR" -tpng -Sdpi=192 \
+  -o "$PWD/assets/img/posts/plantuml-layout-optimization" tools/figures/plantuml-layout/*.puml
+
+chromium --headless --hide-scrollbars --window-size=1200,630 \
+  --screenshot="$PWD/assets/img/posts/polishing/badges-fix.png" "file://$PWD/tools/figures/badge-row.html"
+```
+
+PlantUML 그림의 글자 폭과 배지 캡처의 글꼴은 설치된 글꼴에 따라 달라질 수 있습니다. 위 PlantUML 명령의 `-Sdpi=192`는 글에 표시하는 크기의 두 배로 그립니다.
+
 생성 후 이미지 크기, 텍스트 잘림, 라이선스와 실제 글 참조 여부를 확인합니다. 대형 PNG는 게시 크기로 축소합니다.
 
 ## 5. Python 의존성
 
 ```bash
-python -m pip install matplotlib pyyaml
+python -m pip install matplotlib pandas pillow pyyaml
 ```
 
 별도 Python lockfile은 없습니다. 재현 가능한 자동화에 편입할 때는 requirements 또는 `pyproject.toml` 도입이 필요합니다. 상태: 미구현(목표).
