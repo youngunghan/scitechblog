@@ -1,6 +1,6 @@
 ---
 title: "[Troubleshooting] PlantUML Diagram Layout Optimization: From Grid to Vertical Stack"
-description: "Optimizing PlantUML diagram layout from a crossing-prone grid to a clean vertical stack."
+description: "Optimizing PlantUML diagram layout: from a grid with detouring arrows to a narrow vertical stack."
 date: 2026-01-07 14:00:00 +0900
 categories: [Development, Troubleshooting]
 tags: [plantuml, documentation, layout, troubleshooting, visualization, grid-layout]
@@ -14,6 +14,9 @@ image:
 
 When documenting API test scenarios, the primary goal is to **visualize complex interactions at a glance**. While Mermaid.js is effective for simple diagrams, it often struggles with sophisticated scenarios. This post details the **layout optimization process (Grid → Star → Vertical)** undertaken while migrating to PlantUML to resolve rendering issues.
 
+> **Update (2026-12).** This post claimed that a grid layout forces arrows to cross. In my test no arrows crossed; one took a detour around a box and cut through its own label. The two diagram listings did not compile, and the `-[hidden]down-` link in the second one widens a left-to-right diagram into a staircase. Mermaid can also wrap long sequence messages, which the post had left out.
+{: .prompt-info }
+
 ## Problem 1: Text Overlap in Mermaid
 
 ### Symptom
@@ -26,13 +29,13 @@ When using Mermaid's sequence diagram, long API request/response messages caused
 
 ### Root Cause
 
-Mermaid relies on an automatic layout engine with limited control over text wrapping and element spacing. It lacked the **rendering control** needed to express complex interactions clearly.
+By default, Mermaid does not wrap message text in a sequence diagram, so one long request stretches the whole diagram. It does have a wrapping option: set `sequence: { wrap: true }` in the Mermaid configuration, or start a single message with `wrap:` (`Tester->>API: wrap: POST /items ...`). I could not reproduce the overlap on Mermaid 11.12.2: in a test with one long JSON message the diagram was only very wide, and either option cut the width of its `viewBox` to about a third (1263 to 450 in my browser; the exact numbers depend on fonts).
 
 ### Solution
 
-I migrated to **PlantUML**, which offers granular control over rendering styles. Instead of relying on a Markdown plugin, I adopted a workflow of rendering to PNG externally and embedding it into the document, ensuring consistent results.
+I migrated to **PlantUML**, which offers granular control over rendering styles. Instead of relying on a Markdown plugin, I adopted a workflow of rendering to PNG externally and embedding it into the document, ensuring consistent results. If long messages are your only problem, wrapping them in Mermaid may be enough.
 
-**Lesson:** When a tool's automatic layout can't express the interaction clearly, switch to one with explicit rendering control (here, PlantUML rendered to PNG) instead of fighting the auto-layout.
+**Lesson:** Try the renderer's own options first (for long sequence messages, Mermaid's `wrap`). Switching tools, here to PlantUML rendered to PNG, is worth it when you need control that your current tool does not give you.
 
 ## Problem 2: Extreme Diagram Width
 
@@ -49,80 +52,128 @@ By default, PlantUML does not wrap message text. In a document environment with 
 I applied the `skinparam maxMessageSize` option to force text wrapping.
 
 ```plantuml
-' Before (Default)
-' Text continues endlessly on one line...
-
-' After (Fixed)
+@startuml
+' Without the next line, the whole message is drawn on one line
 skinparam maxMessageSize 150
+Tester -> API : POST /items {"name": "example item", "description": "a long JSON body that keeps going on one line", "tags": ["a", "b", "c"]}
+API --> Tester : 201 Created
+@enduml
 ```
 
-This single setting properly wrapped the text, significantly improving the aspect ratio of the diagram.
+This single setting properly wrapped the text, significantly improving the aspect ratio of the diagram. With PlantUML 1.2026.10, this example goes from 908 px wide without the line to 235 px with it.
 
 **Lesson:** PlantUML does not wrap message text by default — set `skinparam maxMessageSize` so long messages don't blow the diagram up horizontally.
 
-## Problem 3: The "Crossing" Nightmare in Grid Layout
+## Problem 3: Detours and Struck-Through Labels in a Grid Layout
 
 ### Symptom
 
-In scenarios where a Tester sequentially calls multiple APIs, I attempted a **2x2 Grid** layout for spatial efficiency.
+In scenarios where a Tester sequentially calls multiple APIs, I attempted a **grid** layout for spatial efficiency. In my test, a 2x2 grid (the Tester and three APIs) drew cleanly: all arrows start at the Tester, and none crossed another. The trouble started with more components. This is a 2x3 grid with five APIs:
 
 ```plantuml
-' 2x2 Grid Layout Attempt
-Tester(TL) - API1(TR)
-API2(BL)   - API3(BR)
+@startuml
+!pragma layout smetana
+
+actor Tester as tester
+rectangle "Login API" as login
+rectangle "Search API" as search
+rectangle "Create API" as create
+rectangle "Update API" as update
+rectangle "Delete API" as delete
+
+' Hidden links force the grid:
+' Tester, Login, Search on top; Create, Update, Delete below
+tester -[hidden]right- login
+login -[hidden]right- search
+create -[hidden]right- update
+update -[hidden]right- delete
+tester -[hidden]down- create
+login -[hidden]down- update
+search -[hidden]down- delete
+
+tester -right-> login : POST /login
+tester -right-> search : GET /items
+tester --> create : POST /items
+tester --> update : PUT /items/7
+tester --> delete : DELETE /items/7
+@enduml
 ```
 
-![Figure 1: Grid Layout Failure - Crossing Lines](/assets/img/posts/plantuml-layout-optimization/blog_fig_01_grid_fail.png)
+![Figure 1: Grid layout, where one arrow bends around a box and cuts through its own label](/assets/img/posts/plantuml-layout-optimization/blog_fig_01_grid_fail.png){: width="490" height="227" }
+_Figure 1: the 2x3 grid, drawn by PlantUML 1.2026.10 with its built-in Smetana layout engine._
 
-However, when the **Tester (Top-Left) called API3 (Bottom-Right)**, the arrow crossed diagonally through the center of the screen, **cutting through other API nodes or text (Crossing)**. Even using the `ortho` style couldn't avoid this structural limitation.
+Search API sits behind Login API as seen from the Tester. The arrow to it has to **bend around Login API**, and its line **runs through its own `GET /items` label**.
 
 ### Root Cause
 
-Forcing a **Star Topology** interaction (Single Orchestrator communicating with multiple components) into a **Grid** structure inevitably led to crossed paths.
+A single orchestrator calling several components is a **star topology**. A **grid** puts some components behind others as seen from the caller. An arrow to such a component may need a detour, and a detour can cut through a label.
 
 ### Solution: Iterative Optimization
 
 Two structural approaches were evaluated to resolve this.
 
 **Iteration 1: Horizontal Star (Failed)**
-- Placed the Tester at the top and APIs in a row at the bottom.
-- **Result**: Line crossing was solved, but with more than 4 APIs, it became **extremely wide again** (recurrence of Problem 2).
+- Placed the Tester at the top and APIs in a row at the bottom (the code above without the `[hidden]` links and with plain `-->` arrows).
+- **Result**: No more detours, but every API makes the diagram wider: 589 px with five APIs and 905 px with eight (recurrence of Problem 2).
 
-![Figure 2: Star Layout Failure - Excessive Width](/assets/img/posts/plantuml-layout-optimization/blog_fig_02_wide_fail.png)
+![Figure 2: Star layout, one row of five APIs under the Tester](/assets/img/posts/plantuml-layout-optimization/blog_fig_02_wide_fail.png){: width="589" height="194" }
+_Figure 2: the same five APIs as a horizontal star, 589 px wide._
 
 **Iteration 2: Vertical Stack (Success)**
 - I flipped the layout **90 degrees**.
 - **Left to Right Direction**: Changed the flow from left to right.
 - **Vertical Stack**: Stacked APIs **vertically** on the right.
 
+No hidden links are needed for the stack: in my test the APIs stacked in the order they were declared. Adding `-[hidden]down-` links between them, as this post used to recommend, pushes each API further to the right and produces a wide staircase.
+
+This is the source of Figure 3, without the margin block used for the cover:
+
 ```plantuml
 @startuml
-left to right direction          ' 1. Change flow to Left->Right
+' Use the built-in Smetana layout engine (no Graphviz install needed)
+!pragma layout smetana
 
-actor ":Tester" as tester
-rectangle ":Update API" as update
-rectangle ":Search API" as search
+' 1. Change the flow to left -> right
+left to right direction
 
-' 2. Force vertical alignment with Hidden Links
-update -[hidden]down- search
+actor Tester as tester
+rectangle "Login API" as login
+rectangle "Search API" as search
+rectangle "Create API" as create
+rectangle "Update API" as update
+rectangle "Delete API" as delete
 
-' 3. Parallel relationships (No Crossing)
-tester --> update
-tester --> search
+' 2. No hidden links: the boxes stack on their own
+
+' 3. One arrow per API
+tester --> login : POST /login
+tester --> search : GET /items
+tester --> create : POST /items
+tester --> update : PUT /items/7
+tester --> delete : DELETE /items/7
 @enduml
 ```
 
-![Figure 3: Vertical Stack Layout Success](/assets/img/posts/plantuml-layout-optimization/blog_fig_03_vertical_success.png)
+![Figure 3: Vertical stack layout, five APIs stacked to the right of the Tester](/assets/img/posts/plantuml-layout-optimization/blog_fig_03_vertical_success.png){: width="542" height="284" }
+_Figure 3: the same five APIs as a vertical stack, 309 px wide without the side margins._
 
-**Lesson:** Match the layout to the topology — a 1:N (orchestrator) interaction crosses in a grid, so use a vertical stack (`left to right direction` + hidden links) that scales without crossings.
+Widths in px, measured with PlantUML 1.2026.10 and the Smetana engine, with a short label on every arrow. Graphviz or other fonts can give different numbers.
+
+| Layout | 2 APIs | 3 APIs | 5 APIs | 8 APIs |
+|--------|-------:|-------:|-------:|-------:|
+| Horizontal star | 222 | 336 | 589 | 905 |
+| Left to right, with `-[hidden]down-` | 396 | 607 | 981 | 1452 |
+| Left to right, no hidden links | 274 | 278 | 309 | 309 |
+
+**Lesson:** For a 1:N (orchestrator) interaction, a grid can cost detours and a single row costs width. Use `left to right direction` without hidden links, and the components stack downward.
 
 ## Conclusion
 
-The **"Vertical Stack Layout"** proved to be the optimal solution.
+The **"Vertical Stack Layout"** worked best of the three layouts I tried.
 
-1.  **Readability**: The tall (Portrait) aspect ratio provides a clear and spacious view.
-2.  **Integrity**: All arrows move horizontally in parallel, ensuring **0% line crossing for this star-topology diagram**.
-3.  **Scalability**: The diagram grows vertically with added APIs, maintaining a constant, readable width.
+1.  **Readability**: The diagram stays narrow, so a document column does not have to shrink it.
+2.  **Integrity**: The arrows fan out from the Tester without crossing each other or running through a label (checked with 2, 3, 5 and 8 APIs).
+3.  **Scalability**: The diagram grows in height with added APIs, while its width stays between 274 and 309 px from two to eight APIs.
 
 Optimizing diagram layouts requires matching the topology to the information structure, rather than simply switching tools.
 
@@ -131,5 +182,5 @@ Optimizing diagram layouts requires matching the topology to the information str
 | Component | Optimization Strategy |
 |-----------|-----------------------|
 | **Text Rendering** | Apply `skinparam maxMessageSize` to force text wrapping and prevent excessive width. |
-| **Topology** | Avoid **Grid Layouts** for 1:N (Orchestrator) relationships to eliminate line crossings. |
-| **Layout Direction** | Use **Vertical Stack** (`left to right direction` + `hidden link`) for a scalable, readable structure. |
+| **Topology** | Avoid **Grid Layouts** for 1:N (Orchestrator) relationships: arrows can detour around boxes and cut through labels. |
+| **Layout Direction** | Use **Vertical Stack** (`left to right direction`, no `hidden` links) for a scalable, readable structure. |

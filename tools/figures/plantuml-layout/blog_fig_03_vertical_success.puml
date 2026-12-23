@@ -1,0 +1,34 @@
+' Figure 3 (also the post's cover): the vertical stack.
+' Built with PlantUML 1.2026.10 (built-in Smetana engine). The command is in docs/reference/maintenance-tools.md.
+' -Sdpi=192 draws at twice the size the post displays. Text widths depend on the installed fonts.
+@startuml
+' Use the built-in Smetana layout engine (no Graphviz install needed)
+!pragma layout smetana
+
+' Cover only: white margin that widens the canvas to about 40:21.
+' The listing in the post leaves this block out.
+<style>
+document {
+  Margin 5 119
+}
+</style>
+
+' 1. Change the flow to left -> right
+left to right direction
+
+actor Tester as tester
+rectangle "Login API" as login
+rectangle "Search API" as search
+rectangle "Create API" as create
+rectangle "Update API" as update
+rectangle "Delete API" as delete
+
+' 2. No hidden links: the boxes stack on their own
+
+' 3. One arrow per API
+tester --> login : POST /login
+tester --> search : GET /items
+tester --> create : POST /items
+tester --> update : PUT /items/7
+tester --> delete : DELETE /items/7
+@enduml

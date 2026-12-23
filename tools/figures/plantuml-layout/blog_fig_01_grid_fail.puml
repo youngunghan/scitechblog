@@ -1,0 +1,29 @@
+' Figure 1: Tester and five APIs forced into a 2x3 grid.
+' Built with PlantUML 1.2026.10 (built-in Smetana engine). The command is in docs/reference/maintenance-tools.md.
+' -Sdpi=192 draws at twice the size the post displays. Text widths depend on the installed fonts.
+@startuml
+!pragma layout smetana
+
+actor Tester as tester
+rectangle "Login API" as login
+rectangle "Search API" as search
+rectangle "Create API" as create
+rectangle "Update API" as update
+rectangle "Delete API" as delete
+
+' Hidden links force the grid:
+' Tester, Login, Search on top; Create, Update, Delete below
+tester -[hidden]right- login
+login -[hidden]right- search
+create -[hidden]right- update
+update -[hidden]right- delete
+tester -[hidden]down- create
+login -[hidden]down- update
+search -[hidden]down- delete
+
+tester -right-> login : POST /login
+tester -right-> search : GET /items
+tester --> create : POST /items
+tester --> update : PUT /items/7
+tester --> delete : DELETE /items/7
+@enduml

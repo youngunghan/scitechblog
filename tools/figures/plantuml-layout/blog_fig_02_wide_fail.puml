@@ -1,0 +1,19 @@
+' Figure 2: the same Tester and five APIs as a horizontal star.
+' Built with PlantUML 1.2026.10 (built-in Smetana engine). The command is in docs/reference/maintenance-tools.md.
+' -Sdpi=192 draws at twice the size the post displays. Text widths depend on the installed fonts.
+@startuml
+!pragma layout smetana
+
+actor Tester as tester
+rectangle "Login API" as login
+rectangle "Search API" as search
+rectangle "Create API" as create
+rectangle "Update API" as update
+rectangle "Delete API" as delete
+
+tester --> login : POST /login
+tester --> search : GET /items
+tester --> create : POST /items
+tester --> update : PUT /items/7
+tester --> delete : DELETE /items/7
+@enduml
