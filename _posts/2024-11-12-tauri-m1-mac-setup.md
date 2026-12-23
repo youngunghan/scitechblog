@@ -10,9 +10,12 @@ image:
   alt: Tauri Application Setup
 ---
 
+> **Update (2026-12).** The manual path did not work as written: without a `tauri` script, `npm run tauri dev` fails; some of the values that `tauri init` suggests do not match this guide; and `tauri build` rejects the identifier that it writes. The binary of that path is also called `app`, not `my-tauri-app`. The sample versions now show a Vite 8 scaffold.
+{: .prompt-info }
+
 ## Prerequisites (One-time Setup)
 
-Install a current **Node.js LTS** release with npm before starting the JavaScript/Vite steps (for example via the [Node.js download page](https://nodejs.org/en/download) or a version manager). The representative Vite 7 scaffold below requires Node 20.19+ or 22.12+; verify the version selected by the current scaffolder rather than assuming macOS includes Node.
+Install a current **Node.js LTS** release with npm before starting the JavaScript/Vite steps (for example via the [Node.js download page](https://nodejs.org/en/download) or a version manager). The representative Vite 8 scaffold below requires Node 20.19+ or 22.12+; verify the version selected by the current scaffolder rather than assuming macOS includes Node.
 
 ```bash
 node --version
@@ -30,20 +33,21 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 # 3. Apply environment variables
 source $HOME/.cargo/env
 
-# 4. (Optional) Add the aarch64 target only for explicit-target or cross builds
-#    A normal local build on Apple Silicon already uses this target by default.
+# 4. (Optional) Only for cross builds, for example from an Intel Mac.
+#    A native rustup install on Apple Silicon already includes this target.
 rustup target add aarch64-apple-darwin
 ```
 
 ## Project Setup (Recommended: Quick Path)
 
-The official, recommended way to create a Tauri v2 project is the `create-tauri-app` scaffolder. It sets up the frontend, the `src-tauri/` directory, and all configuration in one step.
+Tauri's official scaffolder is `create-tauri-app`. It sets up the frontend, the `src-tauri/` directory, and their configuration in one step.
 
 ```bash
 # Navigate to your preferred location (e.g., Desktop/CSE)
 cd ~/Desktop/CSE
 
-# Scaffold a new Tauri app (pick a frontend like React or Vue when prompted)
+# Scaffold a new Tauri app. At the prompts, enter the project name my-tauri-app
+# (the default is tauri-app) and pick a frontend like React or Vue.
 npm create tauri-app@latest
 
 # Move into the created project and install dependencies
@@ -51,7 +55,7 @@ cd my-tauri-app
 npm install
 ```
 
-When prompted, choose your frontend framework (e.g., React or Vue) and the Vite-based template. This produces the complete project structure shown below, including `src-tauri/`.
+When prompted, choose React or Vue as the UI template and JavaScript as the UI flavor. This produces the project structure shown below, including `src-tauri/`. The listing leaves out a few generated files, such as `.gitignore`.
 
 ## Project Setup (Manual: Add Tauri to an Existing Vite App)
 
@@ -69,19 +73,16 @@ cd my-tauri-app
 
 ### 2. Frontend Setup
 ```bash
-# Choose either React or Vue
-
 # For React
-npm create vite@latest . -- --template react
-
-# Or for Vue
-npm create vite@latest . -- --template vue
+npm create --yes vite@latest . -- --template react --no-interactive
+# For Vue, run this instead:
+# npm create --yes vite@latest . -- --template vue --no-interactive
 
 # Install dependencies
 npm install
 ```
 
-Run Vite's scaffolder before adding other files. That avoids the non-empty-directory warning and prevents an accidental overwrite of an earlier `package.json`.
+Run Vite's scaffolder before adding other files. With `--no-interactive`, it cancels in a folder that already has files instead of overwriting an earlier `package.json`. Without that flag, it asks questions, and the last one installs the packages and starts a dev server by default.
 
 ### 3. Install Tauri
 ```bash
@@ -90,18 +91,22 @@ npm install @tauri-apps/api@^2
 
 # Project-local CLI used by npm scripts
 npm install --save-dev @tauri-apps/cli@^2
+
+# Add the `tauri` script that `npm run tauri ...` calls
+npm pkg set scripts.tauri=tauri
 ```
 
 ### 4. Add Tauri (creates src-tauri/)
 ```bash
 # This generates the src-tauri/ directory and its configuration.
-# This guide standardizes on create-tauri-app's current port, 1420:
-#   - dev server URL:        http://localhost:1420/
-#   - frontend dist dir:     ../dist
-#   - frontend dev command:  npm run dev
-#   - frontend build command: npm run build
-npx tauri init
+# The flags set the values that this guide uses. Without them, the prompts suggest
+# others (React: ../build and port 3000; Vue: port 8080).
+# Press Enter at the two remaining prompts, app name and window title.
+npx tauri init --frontend-dist ../dist --dev-url http://localhost:1420/ \
+  --before-dev-command "npm run dev" --before-build-command "npm run build"
 ```
+
+`tauri init` writes `"identifier": "com.tauri.dev"` into `src-tauri/tauri.conf.json`. Change it to your own reverse-domain name (only letters, digits, hyphens and periods), such as `com.yourname.mytauriapp`, because [`tauri build` rejects the default](https://v2.tauri.app/reference/config/#identifier). Do not end the name in `.app`; the CLI [warns about that](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.13.1/crates/tauri-cli/src/build.rs#L190-L195) because it conflicts with the macOS bundle extension.
 
 Plain Vite defaults to port 5173, whereas the current `create-tauri-app` Vite templates use 1420. Either port works, but `vite.config.js` and `build.devUrl` must agree. For the manual React path in this guide, use a fixed server configuration while retaining the generated framework plugin (Vue users should retain `@vitejs/plugin-vue` instead):
 
@@ -158,20 +163,20 @@ my-tauri-app/
     "tauri": "tauri"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2",
-    "@tauri-apps/plugin-opener": "^2",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-opener": "^2"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2",
-    "@vitejs/plugin-react": "^4.6.0",
-    "vite": "^7.0.4"
+    "@vitejs/plugin-react": "^6.0.2",
+    "vite": "^8.0.16",
+    "@tauri-apps/cli": "^2"
   }
 }
 ```
 
-This is a representative current React scaffold, not a version pin for all time. A Vue choice produces different framework/plugin dependencies, and later scaffolder releases may select newer versions. Keep the mutually compatible versions produced by one scaffolder run and commit `package-lock.json`.
+This is the `package.json` that `create-tauri-app` 4.7.5 wrote for its React template on 2026-12-23. It is not a version pin for all time. A Vue choice produces different framework/plugin dependencies, and later scaffolder releases may select newer versions. Keep the mutually compatible versions produced by one scaffolder run and commit `package-lock.json`.
 
 ### 2. src-tauri/tauri.conf.json
 ```json
@@ -202,7 +207,14 @@ This is a representative current React scaffold, not a version pin for all time.
   },
   "bundle": {
     "active": true,
-    "targets": "all"
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
   }
 }
 ```
@@ -219,8 +231,10 @@ npm run tauri dev
 
 Because `tauri.conf.json` sets `"beforeDevCommand": "npm run dev"`, running `npm run tauri dev` automatically starts the frontend dev server for you—there is no need to open a second terminal.
 
-![Front Server](/assets/img/posts/tauri-setup/my_tauri_app.png)
-![Tauri App](/assets/img/posts/tauri-setup/esbuild.png)
+![The My Tauri App window showing the Vite + React starter page](/assets/img/posts/tauri-setup/my_tauri_app.png)
+
+![Terminal output of the Vite 5.4.11 dev server at http://localhost:3000/](/assets/img/posts/tauri-setup/esbuild.png)
+_An older capture from November 2024: Vite 5.4.11 on port 3000. This guide uses port 1420._
 
 ## Common Issues and Solutions
 
@@ -234,12 +248,12 @@ source $HOME/.cargo/env
 ### 2. Frontend Server Not Starting
 Check if you see this message:
 ```
-Warn Waiting for your frontend dev server to start on http://localhost:1420/
+Warn Waiting for your frontend dev server to start on http://localhost:1420/...
 ```
 First run `npm run dev` by itself as a diagnostic and fix the reported Vite error. Then stop that process and run `npm run tauri dev` again. Do not leave two Vite servers running: `beforeDevCommand` already owns the development server in the normal workflow.
 
 ### 3. Port Conflicts
-Tauri waits for the exact URL in `build.devUrl`, so Vite must not silently move to another port. Prefer freeing port 1420. If the application must use 5174, change `server.port` in the existing `vite.config.js` to `5174` (keep `strictPort: true`) and update **the corresponding value** in Tauri:
+Tauri waits for the host and port in `build.devUrl`, so Vite must not silently move to another port. Prefer freeing port 1420. If the application must use 5174, change `server.port` in the existing `vite.config.js` to `5174` (keep `strictPort: true`) and update **the corresponding value** in Tauri:
 
 In `src-tauri/tauri.conf.json`, change the corresponding value:
 
@@ -256,13 +270,13 @@ The official Tauri Vite configuration also recommends `clearScreen: false`, igno
 ## Important Notes
 
 1. **Directory Navigation**
-   - All npm commands must be run from the project root (my-tauri-app)
+   - Run npm commands from the project root (my-tauri-app)
    - Cargo commands should be run from src-tauri directory
 
 2. **File Locations**
    - Frontend code goes in src/
    - Rust backend code goes in src-tauri/src/
-   - Configuration files stay in src-tauri/
+   - Tauri's own configuration files stay in src-tauri/
 
 3. **Development Workflow**
    - `npm run tauri dev` auto-starts the frontend dev server via beforeDevCommand
@@ -270,7 +284,7 @@ The official Tauri Vite configuration also recommends `clearScreen: false`, igno
    - Tauri CLI watches Rust-side changes and recompiles/restarts the native process; this is not state-preserving hot module replacement
 
 4. **M1 Mac Specific**
-   - The aarch64-apple-darwin target is only needed for explicit-target or cross builds; a normal local build already uses it by default
+   - A native rustup install on Apple Silicon already includes the `aarch64-apple-darwin` target; add it only to cross-compile from another host, such as an Intel Mac
    - Run `rustup update stable` and use the Rust version required by the exact Tauri dependencies in `Cargo.lock`; the minimum can rise across Tauri 2.x releases
 
 ## Building for Production
@@ -278,7 +292,7 @@ The official Tauri Vite configuration also recommends `clearScreen: false`, igno
 # From project root
 npm run tauri build
 ```
-The native executable is written under `src-tauri/target/release/`. Packaged macOS artifacts are normally under `src-tauri/target/release/bundle/macos/` (`.app`) and `src-tauri/target/release/bundle/dmg/` (`.dmg`). The build command bundles the configured formats by default; distribution outside the App Store also requires signing and notarization. See the [official distribution guide](https://v2.tauri.app/distribute/).
+The native executable is written under `src-tauri/target/release/`. Packaged macOS artifacts are normally under `src-tauri/target/release/bundle/macos/` (`.app`) and `src-tauri/target/release/bundle/dmg/` (`.dmg`). With an explicit `--target`, all of these go under `src-tauri/target/<triple>/release/` instead. The build command bundles the configured formats by default; distribution outside the App Store also requires signing and notarization. See the [official distribution guide](https://v2.tauri.app/distribute/).
 
 ## Troubleshooting Tips
 
@@ -298,8 +312,12 @@ cargo check
 ```
 
 3. **Inspect Build Artifacts**
+   After a production build, run these from the project root, with only the `file` line that matches your setup.
 ```bash
+# create-tauri-app project: the Cargo package has the project name
 file src-tauri/target/release/my-tauri-app
+# manual path: `tauri init` names the Cargo package `app`
+file src-tauri/target/release/app
 find src-tauri/target/release/bundle \( -type d -o -type f \) | sed -n '1,80p'
 ```
 
