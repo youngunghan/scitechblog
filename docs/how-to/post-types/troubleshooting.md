@@ -95,20 +95,20 @@ internal image /scitechblog/scitechblog/assets/img/posts/algo/leetcode.png does 
 - Root Cause가 Symptom에 없던 새 현상을 끌어오지 않는가?
 - 에러 메시지의 결정적 토큰(예: `scitechblog/scitechblog`, `MissingGreenlet`, `attempted methods [none]`)이 원인 설명과 단어 수준에서 연결되는가?
 
-문제가 서로 다른 두 원인을 가진다면 억지로 한 Problem에 묶지 말고 `## Problem N`을 추가로 나눕니다. mermaid 글이 `AND/OR`, `<english>`, `<meta>`를 각각 Problem 1·2·3으로 분리한 것이 좋은 예입니다.
+문제가 서로 다른 두 원인을 가진다면 억지로 한 Problem에 묶지 말고 `## Problem N`을 추가로 나눕니다. 다만 원인을 나누기 전에, 의심한 원인을 하나씩 따로 떼어 다시 시험합니다. mermaid 글에서 다룬 `AND/OR`가 그런 사례입니다. 처음에는 구문 오류의 원인으로 의심했지만, 단독으로 시험하면 정상 렌더링됐습니다.
 
 ## 3. 공식 문서 교차검증
 
 트러블슈팅 글은 사실 주장이 많습니다. **추측을 단정처럼 쓰지 마세요.** 검증된 사실과 경험적 관찰을 명확히 구분합니다.
 
-- **검증된 사실**은 단정해도 좋지만 가능하면 출처를 답니다. 예: Mermaid 공식 flowchart 문서가 **Warning으로 직접 강조**하는 것은 소문자 `end`(플로차트를 깨뜨림)와 `o`/`x`로 시작하는 edge 구문이고, **`AND`/`OR`는 예약어로 문서화돼 있지 않습니다**(Mermaid 공식 flowchart 문서 기준). 따라서 `AND`/`OR`가 깨지는 현상을 "예약어라서"라고 단정하면 **틀린 설명**입니다(원인은 문서화되지 않은 동작 — 아래처럼 경험적 관찰로 표시).
-- **경험적 관찰**(공식 문서에 없는 동작)은 그렇게 명시합니다. mermaid 글의 표현을 그대로 본보기로 삼으세요:
+- **검증된 사실**은 단정해도 좋지만 가능하면 출처를 답니다. 예: Mermaid 공식 flowchart 문서가 **Warning으로 직접 강조**하는 것은 소문자 `end`(플로차트를 깨뜨림)와, 연결선 바로 뒤에 `o`나 `x`로 시작하는 노드 ID를 공백 없이 붙여 쓰는 것(예: `A---oB`)이고, **`AND`/`OR`는 예약어로 문서화돼 있지 않습니다**(Mermaid 공식 flowchart 문서 기준). 단독으로 시험해도 `AND`/`OR` 라벨은 Mermaid 11.12.2와 13.0.0에서 정상 렌더링됩니다. 문서에 없다는 사실만으로 원인을 추정하지 말고, **발행 전에 의심한 원인만 남긴 최소 예제로 다시 재현**합니다.
+- **경험적 관찰**(공식 문서에 없는 동작)은 재현한 버전과 함께 그렇게 명시합니다. 예를 들면 다음처럼 씁니다:
 
-> This isn't a documented Mermaid feature, so treat the following as an empirical observation rather than a rule.
+> This comes from a test, not from the documentation, so treat it as behaviour of these versions rather than a rule.
 
 ```markdown
-> Note: Mermaid's documented flowchart gotchas are the lowercase `end` keyword and edges starting with `o`/`x`.
-> `AND` and `OR` are *not* documented reserved operators; the breakage here is undocumented, so this is just a workaround.
+> Note: Tested alone in an export page built like VS Code Markdown PDF's, a `<meta>` label lost its text with Mermaid 11.12.2 and showed it with 13.0.0.
+> This is an observation about these two versions, not a documented Mermaid rule.
 {: .prompt-info }
 ```
 
@@ -264,7 +264,7 @@ def enable_math_in_files():
 - [ ] **출처 링크(있으면)**: 관련 upstream 이슈/PR/커밋 또는 최소 재현 repo를 링크했는가.
 - [ ] **front matter**: `categories`에서 `Troubleshooting`이 2번째인가? 수식/다이어그램이 있으면 `math: true`/`mermaid: true`를 켰는가?
 - [ ] **이미지 경로**: front matter `image.path`는 슬래시 없이, 본문 인라인 이미지는 `/assets/...`로 시작하는가? 파일이 `assets/img/posts/troubleshooting/`에 실제로 있는가?
-- [ ] **Mermaid 렌더링**: 다이어그램이 GitHub Pages에서 깨지지 않는가? (PDF 전용 회피책인 `<한글>`·`_AND_`가 블로그 본문에 불필요하게 남지 않았는지)
+- [ ] **Mermaid 렌더링**: 다이어그램이 GitHub Pages에서 깨지지 않는가? (PDF 내보내기용 회피책인 `<한글>` 같은 표기가 블로그 본문에 불필요하게 남지 않았는지)
 - [ ] **수식 렌더링**: `$...$` / `$$...$$`가 raw text로 나오지 않는가? (`math: true` 확인)
 - [ ] **링크 무결성(로컬)**: 빌드 + html-proofer로 내부 링크·이미지를 검사했는가?
 
