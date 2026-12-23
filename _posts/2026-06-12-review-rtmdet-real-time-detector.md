@@ -166,7 +166,7 @@ The limitation I felt most directly is the last one. In my own project, an RTMDe
 
 ### Where RTMDet sits in 2025
 
-This reviews a 2022 paper, so it deserves a dated marker. RTMDet-x (52.8 COCO box AP at 640×640 input) is no longer the top real-time number, and real-time detectors have made two structural moves since:
+This reviews a 2022 paper, so it deserves a dated marker. RTMDet-x (52.8 COCO box AP at 640×640 input) trails the newer models in the table below, and real-time detectors have made two structural moves since:
 
 | detector | COCO AP (X size, 640×640 input) | head |
 |---|:---:|---|
