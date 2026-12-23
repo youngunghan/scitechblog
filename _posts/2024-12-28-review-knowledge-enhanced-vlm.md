@@ -50,7 +50,7 @@ The authors construct a knowledge base using UMLS, which contains medical concep
 ### b. Image-Text Contrastive Learning
 This stage aligns chest X-ray images with the clinical entities extracted from their reports, and it trains the Disease Query Network, which the paper's ablation finds to be the critical component.
 -   **Image Encoder**: Uses ResNet-50 or ViT to extract visual features.
--   **Entity Extraction**: Instead of using raw reports, the authors extract clinical entities and relations with RadGraph (the default), ChatGPT or heuristic rules. This filters out noise and focuses on medically relevant information.
+-   **Entity Extraction**: Instead of using raw reports, the authors extract clinical entities and presence information for observations such as _effusion_, with RadGraph (the default), ChatGPT or heuristic rules. This filters out noise and focuses on medically relevant information.
 -   **Disease Query Network (DQN)**: A Transformer-based module that takes a disease name as a query and interacts with the image features to predict the presence of the pathology.
 
 ### c. Training Objectives
