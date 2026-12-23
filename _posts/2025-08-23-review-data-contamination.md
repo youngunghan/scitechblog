@@ -33,7 +33,7 @@ The exceptional performance of Large Language Models (LLMs) is often attributed 
 This paper investigates **Data Contamination**, where evaluation data leaks into the pre-training corpus. Unlike previous studies that analyze contamination post-hoc, this research takes a **"pre-training level analysis"** approach, training GPT-2 models from scratch with controlled amounts of contamination to measure its direct impact.
 
 ## Context / Related Work
-LLM reports such as those for GPT-3, PaLM, and LLaMA-2 typically check contamination **post-hoc**: they use n-gram overlap to find the clean and the contaminated evaluation samples and compare the score on such a part with the score on the full set. This paper takes the opposite direction — **training GPT-2 from scratch** with controlled contamination — which lets it measure the *causal* effect instead of guessing. It also finds signs that documents flagged by direct n-gram overlap or by Llama 2's definition are not always genuinely contaminated.
+LLM reports such as those for GPT-3, PaLM, and LLaMA-2 typically check contamination **post-hoc**: they use n-gram overlap to find the clean and the contaminated evaluation samples and compare the score on such a part with the score on the full set (Llama 2 compares it with the score expected for a random sample of the same size). This paper takes the opposite direction — **training GPT-2 from scratch** with controlled contamination — which lets it measure the *causal* effect instead of guessing. It also finds signs that documents flagged by direct n-gram overlap or by Llama 2's definition are not always genuinely contaminated.
 
 ---
 
