@@ -1,18 +1,20 @@
 ---
-title: "Grid Adjacent Danger Zone Detection"
+title: "Counting Adjacent Mines in a Grid (Minesweeper Numbers) in Python"
 date: 2026-02-18 15:50:00 +0900
 categories: ['Algorithm', 'Practice']
 tags: ['Algorithm', 'Practice', 'Implementation', 'Simulation', '2D Array']
-description: "Solution to Grid Adjacent Danger Zone Detection"
+description: "Two equivalent ways to sum Minesweeper numbers on a grid in Python. Scanning from the mines is much faster when they are rare."
 image:
   path: assets/img/posts/algo/math.png
-  alt: "Grid Adjacent Danger Zone Detection"
+  alt: "Counting Adjacent Mines in a Grid (Minesweeper Numbers) in Python"
 author: seoultech
 math: true
 mermaid: true
 ---
 
 ## Problem
+
+This is my own practice problem. The sign numbers below are Minesweeper numbers, with danger zones in the place of mines.
 
 You are given an $N \times M$ grid. Each cell of the grid is either marked as a **danger zone** or is empty.
 
@@ -54,12 +56,12 @@ That constant factor matters when one class is rare. A quick $1000 \times 1000$ 
 
 | Case | Cell-centered | Danger-centered |
 |---|---:|---:|
-| 100 danger cells | 0.87s | 0.03s |
-| Checkerboard danger cells | 0.48s | 0.53s |
+| 100 danger cells | 0.38s | 0.013s |
+| Checkerboard danger cells | 0.22s | 0.22s |
 
-These are local CPython measurements, so the absolute seconds depend on hardware and Python version. The useful signal is the relative cost: sparse danger zones favor the danger-centered scan.
+These are local measurements of the counting loops alone, without input reading, on CPython 3.13.12 (x86_64), best of 7 runs. The absolute seconds depend on hardware and Python version. The useful signal is the relative cost: sparse danger zones favor the danger-centered scan.
 
-So the best production choice depends on the input distribution. If danger zones are sparse, danger-centered counting is usually faster. In this post, I use the cell-centered solution because it directly matches the problem statement and is easier to explain. The same boundary-check pattern applies to both.
+So the best production choice depends on the input distribution. If danger zones are sparse, danger-centered counting is usually faster. In this post, I use the cell-centered solution because it directly matches the problem statement and is easier to explain. The same boundary-check pattern applies to both, and the danger-centered function is shown after the solution.
 
 In the all-empty worst case, the cell-centered Python solution still performs about $8 \times 10^6$ neighbor checks for a $1000 \times 1000$ grid. On a slower judge, the margin can be tight, so fast input and avoiding extra per-cell work are worth keeping.
 
@@ -175,6 +177,34 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+```
+
+**Danger-centered version.** This function replaces Steps 2 and 3. Call it as `print(count_from_dangers(board, n, m))`. It gives the same sum.
+
+```python
+def count_from_dangers(board: list[list[int]], n: int, m: int) -> int:
+    """For each danger zone, add 1 for every empty cell next to it."""
+    directions: tuple[tuple[int, int], ...] = (
+        (-1, 0), (1, 0), (0, -1), (0, 1),
+        (-1, -1), (-1, 1), (1, -1), (1, 1),
+    )
+    total: int = 0
+
+    for row_index in range(n):
+        for col_index, value in enumerate(board[row_index]):
+            # Only danger zones (-1) are expanded.
+            if value != -1:
+                continue
+
+            for d_row, d_col in directions:
+                neighbor_row: int = row_index + d_row
+                neighbor_col: int = col_index + d_col
+
+                # An empty neighbor's sign counts this danger zone once.
+                if 0 <= neighbor_row < n and 0 <= neighbor_col < m and board[neighbor_row][neighbor_col] != -1:
+                    total += 1
+
+    return total
 ```
 
 ---
