@@ -54,7 +54,7 @@ front matter `title`은 **영어**로, 출처별로 아래 형식을 지킵니�
 | --- | --- | --- |
 | LeetCode | `[LeetCode] <num>. <English name>` | `[LeetCode] 3. Longest Substring Without Repeating Characters` |
 | BOJ | `[BOJ] <num>. <English name>` | `[BOJ] 23832. Coprime Graph` |
-| Practice | `<서술형 English name>` (출처 접두어 없음) | `Grid Adjacent Danger Zone Detection` |
+| Practice | `<서술형 English name>` (출처 접두어 없음) | `Counting Adjacent Mines in a Grid (Minesweeper Numbers) in Python` |
 
 - 백준의 한국어 문제명은 **영어로 번역**해 제목에 씁니다(예: `서로소 그래프` → `Coprime Graph`, `수 찾기` → `Finding a Number`).
 - 단, **본문 `## Problem`의 링크는 acmicpc.net 원문**으로 연결합니다. 번역 제목 + 원문 링크 조합입니다.
