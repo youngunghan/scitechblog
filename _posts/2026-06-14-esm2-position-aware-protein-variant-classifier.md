@@ -12,6 +12,9 @@ math: true
 mermaid: true
 ---
 
+> **Update (2026-12).** The cache table used to list elapsed times too, but its runs differed in seed, pooling and number of epochs, so those times did not show the effect of the cache fix.
+{: .prompt-info }
+
 ## Introduction
 
 The goal of this project was to build a supervised protein variant classifier for **GOF/LOF** labels from a wild-type sequence, a mutant sequence, and an optional mutation position.
@@ -87,7 +90,7 @@ This feature shape is also why the classifier head receives `hidden_size * 3` in
 
 Running ESM2 forward passes every epoch is wasteful when the backbone is frozen. The practical fix is to precompute features once, store them with metadata, and train only the classifier head afterward.
 
-The normal training command looks like this:
+The normal training command for [`code/train_esm_classifier.py`](https://github.com/youngunghan/protein-variant-classifier/blob/6b8bcd57a4964f1f788f96fb934ae485986c5f25/code/train_esm_classifier.py) looks like this:
 
 ```bash
 python code/train_esm_classifier.py \
@@ -113,14 +116,14 @@ The cache stores both the feature tensor and enough metadata to reject stale cac
 
 One useful bug surfaced during cache-reuse testing: the script was still loading the 650M ESM2 model before checking whether valid cached features already existed. After moving the cache check earlier and using lightweight model config metadata first, valid cache hits can train the head without instantiating the ESM2 backbone.
 
-| Run | Cache behavior | Elapsed | Max RSS |
-|---|---|---:|---:|
-| Position seed 13 | Build cache | 10.03s | 3,381,948 KB |
-| Position seed 17 before fix | Reuse cache but still load ESM2 | 8.43s | 3,381,868 KB |
-| Position seed 19 after fix | Reuse cache and skip ESM2 load | 6.53s | 1,189,564 KB |
-| CLS seed 13, 100 epochs after fix | Reuse cache and skip ESM2 load | 14.12s | 1,189,584 KB |
+| Run | Cache behavior | Max RSS |
+|---|---|---:|
+| Position seed 13 | Build cache | 3,381,948 KB |
+| Position seed 17 before fix | Reuse cache but still load ESM2 | 3,381,868 KB |
+| Position seed 19 after fix | Reuse cache and skip ESM2 load | 1,189,564 KB |
+| CLS seed 13, 100 epochs after fix | Reuse cache and skip ESM2 load | 1,189,584 KB |
 
-The most important change is not just the elapsed time. The memory footprint drops from about 3.4 GB RSS to about 1.2 GB RSS on a cache hit, because the 650M backbone is not loaded.
+The memory footprint drops from about 3.4 GB RSS to about 1.2 GB RSS on a cache hit, because the 650M backbone is not loaded.
 
 ## Challenge 4: Reporting Tiny-Fixture Results Honestly
 
@@ -198,3 +201,10 @@ This project changed how I would write about protein-language-model experiments.
 3. Tiny smoke-test metrics should be labeled as pipeline validation, not as biological or clinical validation.
 
 The next meaningful experiment is not another tiny fixture run. It is a real GOF/LOF dataset with a protein-, gene-, family-, or patient-disjoint validation split and baselines that include both simple substitution features and ESM-style zero-shot scores.
+
+## Resources
+
+- Code: [`protein-variant-classifier` at commit `6b8bcd5`](https://github.com/youngunghan/protein-variant-classifier/tree/6b8bcd57a4964f1f788f96fb934ae485986c5f25)
+- Model: [`facebook/esm2_t33_650M_UR50D` model card](https://huggingface.co/facebook/esm2_t33_650M_UR50D) on Hugging Face
+- Zero-shot scoring: the [variant-prediction example](https://github.com/facebookresearch/esm/tree/main/examples/variant-prediction) in the ESM repository, which uses ESM-1v and the MSA Transformer, not ESM-2
+- Earlier post: [Building a Protein Variant Classifier with ESM2 and Multi-GPU Training]({% post_url 2025-11-30-protein-variant-classification-esm2 %})
