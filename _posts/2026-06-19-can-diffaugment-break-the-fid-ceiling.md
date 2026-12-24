@@ -13,11 +13,14 @@ mermaid: true
 
 ## Why this experiment
 
-The [previous post]({% post_url 2026-06-18-killing-the-d-dominance-hypothesis %}) found no robust improvement from four bundled balance/stability configurations using EMA, a lower D learning rate, label smoothing, and reduced D-update frequency. That single-seed sweep lowered the priority of those settings; it did not rule out discriminator dynamics in general.
+The [previous post]({% post_url 2026-06-18-killing-the-d-dominance-hypothesis %}) found no robust improvement over its baseline from three intervention configurations that bundled EMA, a lower D learning rate, label smoothing, and, in two of them, reduced D-update frequency. That single-seed sweep lowered the priority of those settings; it did not rule out discriminator dynamics in general.
 
 That left a different testable hypothesis: with only ~2.5k images, symmetric discriminator-side augmentation might improve data efficiency. DiffAugment and StyleGAN2-ADA are established limited-data methods, but a gain from augmentation alone cannot diagnose discriminator memorization without direct train/validation diagnostics. This post asks the narrower question: does the intervention lower our same-N subset estimate in a matched-length run?
 
 > **Setup.** Multi-stage CLIP-guided GAN (64→128→256, three stage-wise discriminators), 2,490 train / 510 test (25% of MM-CelebA-HQ captions), single RTX 4060 Ti (8 GB), batch 4, ~210 s/epoch, configured training/data-split seed 42, PyTorch 2.4. FID uses torchmetrics 2048-d pool3 with one fake per test image. At N=510, the 2048-d covariance is rank-deficient and the estimator is biased, so the values are for same-N internal comparison rather than direct comparison with large-sample published FIDs. The historical JSON also predates a fixed evaluation latent seed, leaving additional one-shot sampling noise. Dataset images are licensed, so only metric plots are shown.
+{: .prompt-info }
+
+> **Update (2026-12).** The spread of the epoch-90 estimate across evaluation orders (117.5–123.9), stated before only under Reproduction, now appears next to the headline number; the earlier sweep had three intervention configurations and one baseline, not four interventions; and commit ids were updated to the current public history. The reproduction block no longer suggests main's `data_prep.sh`, which does not work with the pinned commit, and now lists the evaluated epochs.
 {: .prompt-info }
 
 ## What not to do
@@ -70,15 +73,17 @@ A 50-epoch probe ran first and reached a best of **FID 173**. Its minimum sat ne
 ## Result: One Run Crossed the Pre-DiffAugment Band
 
 ![Standard FID vs epoch for the baseline and DiffAugment over 100 epochs; the baseline bottoms at epoch 20 then climbs back to 270, while DiffAugment starts slower, crosses the baseline near epoch 45, and falls to about 118 by epoch 90](/assets/img/posts/diffaug-ceiling/baseline-vs-diffaugment.png)
-_Baseline vs DiffAugment, 2048-d FID estimated from 510 real/fake samples. The baseline reaches 163 at epoch 20 then degrades to 270; DiffAugment starts slower and reaches 118.5 at epoch 90, the last evaluated checkpoint._
+_Baseline vs DiffAugment, 2048-d FID estimated from 510 real/fake samples. The baseline reaches 163 at epoch 20 then degrades to 270; DiffAugment starts slower and reaches 118.5 (117.5–123.9 across evaluation orders) at epoch 90, the last evaluated checkpoint._
 
 | metric | baseline (no aug) | DiffAugment | 
 |---|:---:|:---:|
-| **best FID** | 163 @ ep20 | **118.5 @ ep90** |
-| FID @ ep90 (last) | 270 (late degradation) | **118.5** |
+| **best FID** | 163 @ ep20 | **118.5 @ ep90**<br>(117.5–123.9 across<br>evaluation orders) |
+| FID @ ep90 (last) | 270 (late degradation) | **118.5**<br>(117.5–123.9 across<br>evaluation orders) |
 | Inception Score @ ep90 (last) | 1.40 | **2.41** |
 
 Reading against the rule, **118.5 < 150**: this historical run's estimate is **27% lower** than the baseline minimum. It also shows no baseline-like late degradation **through epoch 90**, the last evaluated checkpoint. That is not evidence that collapse was permanently eliminated; a longer trajectory was not measured. The exact Inception Score values in the table and the unshared visual inspection point in the same direction, but neither substitutes for repeated seeds or blinded evaluation.
+
+The 118.5 is the historical value. In a July 10 re-evaluation, the same epoch-90 checkpoint measured 117.50 when evaluated alone and 123.86 when evaluated after epoch 0, hence the range in the table and caption.
 
 The 50-epoch probe is the cautionary footnote: its last saved checkpoint was ep45 (FID 196), just before the matched-horizon 100-epoch run showed the later drop (ep50 = 163 → ep60 = 120). Only the longer run exposed that trajectory.
 
@@ -97,16 +102,19 @@ So the result supports a narrower conclusion: the pre-DiffAugment ~160 band was 
 ## Reproduction
 
 ```bash
-# audited source branch: fix/correctness-audit at 6fac9ec
-git checkout 6fac9ec
+# audited source commit: e666baa
+git checkout e666baa
 export PYTHONPATH="$(pwd)"
 
 # build the 2,490 / 510 subset first — data/ is gitignored, nothing ships with the repo
-# NOTE: at this pinned commit, data_prep.sh hardcodes an absolute REPO= path (the
-# author's own machine) — edit that line to your own repo path before running, or
-# use main's fixed version, which derives REPO from $BASH_SOURCE instead.
+# NOTE: at this pinned commit, experiments/data_prep.sh needs two things first:
+#   1. set REPO= to your own checkout (the file holds an absolute path);
+#   2. a Conda environment named msclipgan-smoke with `datasets` and Pillow, for the
+#      download step (environment.yml creates only msclipgan).
+# Use the preparation scripts of this commit together; do not mix in main's version.
 bash experiments/data_prep.sh 3000 0.83 sub   # -> data/trainset_sub.zip + data/testset_sub.zip (seed 42)
 
+# train and evaluate inside the msclipgan environment of environment.yml
 # DiffAugment: same differentiable transform on real AND fake at the discriminator only
 python scripts/train.py --name diffaug100 --data_path data/trainset_sub.zip \
     --use_uncond_loss --use_contrastive_loss --use_mixed_loss \
@@ -116,18 +124,19 @@ python scripts/train.py --name diffaug100 --data_path data/trainset_sub.zip \
 # standard 2048-d FID/IS curve over the newest matching run (raw fakes, no augmentation)
 CKPT="$(ls -dt checkpoints/diffaug100-*/ckpt | head -n 1)"
 [ -n "$CKPT" ] || { echo "no diffaug100 checkpoint directory" >&2; exit 1; }
-python experiments/eval_curve.py data/testset_sub.zip "$CKPT" auto out.json
+# explicit epochs: `auto` would also evaluate the last checkpoint (epoch 99)
+python experiments/eval_curve.py data/testset_sub.zip "$CKPT" 0,10,20,30,40,50,60,70,80,90 out.json
 ```
 
-Environment: PyTorch 2.4, CLIP ViT-B/32, single RTX 4060 Ti (8 GB). DiffAugment and the historical result entered at commit `f64515f`; `6fac9ec` was the `origin/fix/correctness-audit` tip when this was written — that branch has since advanced (`1076caa`) and merged into `main` via PR #1 (`0548b72`); `main`'s current tip is `2dee0b1`, reached via a later, separate PR, not this branch's merge — so check out the pinned commit to reproduce these curves. The augmentation is opt-in (`--use_diffaugment`). Training/data split used configured seed 42, but the committed `eval.json` predates evaluator commit `5d0de43`. That commit adds one run-level `torch.manual_seed(42)` before the checkpoint loop, not a per-checkpoint reset: ep90 measured 117.50 when evaluated alone and 123.86 when evaluated after ep0 in the July 10 audit. Fix checkpoint-level latent reuse, then repeat sampling and training seeds before quoting a confidence interval or a small delta. **Update (2026-07).** Upstream `main` has since fixed the checkpoint-level latent reuse — `experiments/eval_curve.py` now reseeds after loading each checkpoint, so a checkpoint's FID no longer depends on which other epochs share the invocation. Repeated sampling/training seeds and a confidence interval are still not done. The large baseline-vs-DiffAugment direction survived the isolated-checkpoint audit (164.25 vs 117.50), but its uncertainty remains unmeasured.
+Environment: PyTorch 2.4, CLIP ViT-B/32, single RTX 4060 Ti (8 GB). DiffAugment and the historical result entered at commit `3bbbb0b`; `e666baa` was the `origin/fix/correctness-audit` tip when this was written — that branch has since advanced (`9fae4d6`) and merged into `main` via PR #1 (`2ec07ed`), so check out the pinned commit to rerun the historical evaluation schedule. The augmentation is opt-in (`--use_diffaugment`). Training/data split used configured seed 42, but the committed `eval.json` predates evaluator commit `00e8d8e`. That commit adds one run-level `torch.manual_seed(42)` before the checkpoint loop, not a per-checkpoint reset: ep90 measured 117.50 when evaluated alone and 123.86 when evaluated after ep0 in the July 10 audit. Fix checkpoint-level latent reuse, then repeat sampling and training seeds before quoting a confidence interval or a small delta. **Update (2026-07).** Upstream `main` has since fixed the checkpoint-level latent reuse — `experiments/eval_curve.py` now reseeds after loading each checkpoint, so a checkpoint's FID no longer depends on which other epochs share the invocation. Repeated sampling/training seeds and a confidence interval are still not done. The large baseline-vs-DiffAugment direction survived the isolated-checkpoint audit (164.25 vs 117.50), but its uncertainty remains unmeasured.
 
 > **Source-report warning.** The linked commit's `experiments/RESULTS.md` predates this interpretation audit and describes augmentation as the only variable that moved FID. With one training run per condition and order-dependent evaluation noise, that is not a variance-controlled causal estimate. Use the report for artifact paths and implementation provenance; the limitations here supersede its stronger wording.
 {: .prompt-warning }
 
 ## Resources
 
-- **Source snapshot** — [audited `fix/correctness-audit` commit `6fac9ec`](https://github.com/youngunghan/MS-CLIP-GAN-Multi-Stage-Text-to-Image-Generation-with-CLIP-Guided-Synthesis/tree/6fac9ec)
+- **Source snapshot** — [audited `fix/correctness-audit` commit `e666baa`](https://github.com/youngunghan/MS-CLIP-GAN-Multi-Stage-Text-to-Image-Generation-with-CLIP-Guided-Synthesis/tree/e666baa)
 - **DiffAugment** — Zhao et al., *Differentiable Augmentation for Data-Efficient GAN Training*, NeurIPS 2020 ([arXiv:2006.10738](https://arxiv.org/abs/2006.10738); [code](https://github.com/mit-han-lab/data-efficient-gans))
 - **StyleGAN2-ADA** — Karras et al., *Training Generative Adversarial Networks with Limited Data*, NeurIPS 2020 ([arXiv:2006.06676](https://arxiv.org/abs/2006.06676))
 - **Limited-data GANs** — *GANs with Limited Data: A Survey and Benchmarking*, 2025 ([arXiv:2504.05456](https://arxiv.org/abs/2504.05456))
-- **Series** — the metric that made this measurable: ["Your FID of 0.24 Isn't Near-Perfect"]({% post_url 2026-06-18-troubleshooting-fid-wrong-feature-space %}); the model: ["MS-CLIP-GAN Architecture"]({% post_url 2026-06-18-ms-clip-gan-architecture %}); the hypothesis this one follows: ["Killing a Hypothesis Cheaply"]({% post_url 2026-06-18-killing-the-d-dominance-hypothesis %}).
+- **Series** — the metric that made this measurable: ["Your FID of 0.24 Isn't Near-Perfect"]({% post_url 2026-06-18-troubleshooting-fid-wrong-feature-space %}); the model: ["MS-CLIP-GAN Architecture"]({% post_url 2026-06-18-ms-clip-gan-architecture %}); the hypothesis this one follows: ["Testing a Hypothesis Cheaply"]({% post_url 2026-06-18-killing-the-d-dominance-hypothesis %}).
