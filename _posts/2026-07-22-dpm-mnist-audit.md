@@ -3,7 +3,7 @@ title: "Your Loss Converged. The Model Learned Two Numbers."
 date: 2026-07-22 08:00:00 +0900
 categories: [AI, Generative Models]
 tags: [diffusion-models, generative-models, mnist, reproducibility, negative-results, pytorch]
-description: "A 329M-parameter MNIST diffusion reimplementation's validation loss plateaued at 0.9425 -- exactly the analytic NLL of the best constant two-scalar Gaussian. The forward posterior was missing from the image path entirely; after fixing it, the denoiser demonstrably recovers digits, but full unconditional MNIST generation still doesn't work."
+description: "A 329M-parameter MNIST diffusion reimplementation's validation loss plateaued at 0.9425 -- the analytic NLL of the best constant two-scalar Gaussian. The forward posterior was missing from the image path entirely; after fixing it, the denoiser demonstrably recovers digits, but full unconditional MNIST generation still doesn't work."
 author: seoultech
 image:
   path: assets/img/posts/dpm-mnist-audit/cover.png
@@ -16,16 +16,19 @@ mermaid: true
 
 I audited a public PyTorch reimplementation of Sohl-Dickstein et al. 2015, ["Deep Unsupervised Learning using Nonequilibrium Thermodynamics"](https://arxiv.org/abs/1503.03585) (arXiv:1503.03585) -- the paper that introduced the forward/reverse diffusion process DDPM later popularized. The repo's swiss-roll toy demo trained fine. Its MNIST path did not: validation loss oscillated in a tight band, 0.9424-0.9426, for thousands of batches, and stayed there.
 
-That number looks like convergence if you only watch it decrease and then flatten. It is not. **0.9425 is the exact analytic negative log-likelihood of the best constant two-scalar Gaussian fit to the data** -- a model with two learnable numbers, a mean and a standard deviation, and nothing else. The network being trained had 329,452,500 parameters. It had learned to output a constant.
+That number looks like convergence if you only watch it decrease and then flatten. It is not. **0.9425 is the analytic negative log-likelihood of the best constant two-scalar Gaussian fit to the data** -- a model with two learnable numbers, a mean and a standard deviation, and nothing else. The network being trained had 329,452,500 parameters. It scored no better than a constant.
 
-The root cause: the forward posterior $q(x^{(t-1)} \mid x^{(t)}, x^{(0)})$ -- the term the paper's entire training loss is built from -- appeared **nowhere** in the image-model code path. The swiss-roll demo was a separate, correct implementation that didn't even import the image model. This post walks through how that surfaced in the loss curve, what was actually in the code instead of the paper's math, and what happened after fixing it: the denoiser demonstrably works on a reconstruction test, but full unconditional MNIST generation still produces speckle. A diagnostic ladder across easier datasets is used to tell "still broken" from "genuinely hard problem" apart.
+One confirmed defect: the forward posterior $q(x^{(t-1)} \mid x^{(t)}, x^{(0)})$ -- the term the paper's entire training loss is built from -- appeared **nowhere** in the image-model code path. The swiss-roll demo was a separate, correct implementation that didn't even import the image model. This post walks through the loss curve that started the audit, what was actually in the code instead of the paper's math, and what happened after fixing it: the denoiser demonstrably works on a reconstruction test, but full unconditional MNIST generation still produces speckle. A diagnostic ladder across easier datasets is used to tell "still broken" from "genuinely hard problem" apart.
 
-> **Setup.** Single RTX 4060 Ti (8 GB), conda env from the repo's own `environment.yml` (Python 3.9.23, PyTorch 2.5.1). $T=1000$ diffusion steps, $\beta_t = 1/\mathrm{linspace}(T, 2, T)$ as in the reference. Full hardware/software/config table is in [Results](#results).
+> **Setup.** Single RTX 4060 Ti (8 GB), conda env from the repo's own `environment.yml` (Python 3.9.23, PyTorch 2.5.1). $T=1000$ diffusion steps, $\beta_t = 1/\mathrm{linspace}(T, 2, T)$, the baseline line of the reference code (the full reference code also adds a floor, so its own first step starts at about 0.0020). Full hardware/software/config table is in [Results](#results).
+{: .prompt-info }
+
+> **Update (2026-12).** This post called the missing forward posterior the root cause, said the network had learned to output a constant, and gave the $\beta_t$ formula as the reference's. What it shows is that the loss matched the best constant Gaussian, that the missing posterior is one confirmed defect, and that the formula is only the reference code's baseline line. The reported post-fix runs with a known size also used a different, much smaller network, so the effect of the objective cannot be separated from that of the network. The N(0, 1) value is now 1.3819, what the code prints from the rounded inputs.
 {: .prompt-info }
 
 ## Challenge 1: The Plateau That Was a Baseline
 
-The first tell should have been obvious in hindsight: a validation loss that stops moving isn't necessarily a converged model -- it can also be a model that found the cheapest constant answer available and stopped looking for a better one. The way to tell the two apart is to compute what that cheapest constant answer actually costs, and check whether the plateau matches it.
+The first tell should have been obvious in hindsight: a validation loss that stops moving isn't necessarily a converged model -- it can also be a model that is doing no better than the cheapest constant answer available. The way to tell the two apart is to compute what that cheapest constant answer actually costs, and check whether the plateau matches it.
 
 MNIST test images, normalized to $[-1, 1]$ as the training pipeline does, have global mean $-0.7350$ and standard deviation $0.6210$. For a Gaussian $\mathcal{N}(\mu, \sigma^2)$ fit by maximum likelihood to a set with that mean and variance, the average per-pixel NLL reduces to a closed form because the quadratic term evaluates to exactly $\tfrac{1}{2}$ at the ML estimate:
 
@@ -51,19 +54,18 @@ def gaussian_nll_against(mean: float, std: float, data_mean: float, data_std: fl
 # end def
 
 print(f"{constant_gaussian_nll(0.6210):.4f}")                       # 0.9425
-print(f"{gaussian_nll_against(0.0, 1.0, -0.7350, 0.6210):.4f}")     # 1.3818
+print(f"{gaussian_nll_against(0.0, 1.0, -0.7350, 0.6210):.4f}")     # 1.3819
 ```
 
 | Baseline | NLL (same units as the reported validation loss) |
 |---|---:|
-| Per-pixel empirical marginal (true histogram, not Gaussian) | -0.8938 |
 | **Best constant $\mathcal{N}(-0.7350, 0.6210^2)$ -- two learnable scalars** | **0.9425** |
-| $\mathcal{N}(0, 1)$ -- no fitting at all | 1.3818 |
+| $\mathcal{N}(0, 1)$ -- no fitting at all | 1.3819 |
 | **Observed validation plateau** | **0.9424-0.9426** |
 
-The plateau sits on top of the two-scalar row to four significant figures. A 329,452,500-parameter network was scoring exactly where a model with two parameters scores.
+The plateau sits within about 0.0001 of the two-scalar row. A 329,452,500-parameter network was scoring where a model with two parameters scores.
 
-**Lesson:** before reading a flattening validation curve as convergence, compute what a trivial constant predictor costs on the same loss. If the plateau matches it, the model didn't converge to a solution -- it converged to the cheapest non-solution the loss function admits.
+**Lesson:** before reading a flattening validation curve as convergence, compute what a trivial constant predictor costs on the same loss. If the plateau matches it, the model is scoring no better than a constant, however settled the curve looks.
 
 ## Challenge 2: Reading the Reference Line by Line
 
@@ -102,7 +104,7 @@ had no counterpart anywhere in the image code. Diffing further turned up seven d
 | 1 | Loss is the KL to the forward posterior $q(x^{(t-1)}\mid x^{(t)}, x^{(0)})$ | Loss regressed the mean directly against clean $x^{(0)}$; posterior never computed |
 | 2 | `mu = X_noisy*sqrt(1-beta) + mu_coeff*sqrt(beta)` -- reverse mean depends on $x^{(t)}$ | Predicted mean had no $x^{(t)}$ term at all |
 | 3 | `sigma = sqrt(beta_reverse)`, a learned sigmoid-parameterized variance | `sigma = exp(logsigma).clamp(min=sqrt(beta_t))` behind a trailing `tanh` that floors sigma at $e^{-1}=0.3679$ -- while $\sqrt{\beta_t}$ ranges only 0.100-0.224, so the clamp is dead code, never binding |
-| 4 | `beta = 1./linspace(T, 2, T)` -> $\beta_0=0.001$, $\beta_{T-1}=0.5$ | `beta = linspace(0.01, 0.05, 1000)`, driving $\bar\alpha_T$ (the cumulative signal-retention product $\bar\alpha_t = \prod_{s=1}^{t}(1-\beta_s)$) to $5.5\times10^{-14}$ -- 79% of trained timesteps had $\sqrt{\bar\alpha_t} < 0.1$ |
+| 4 | baseline `beta = 1./linspace(T, 2, T)` -> $\beta_0=0.001$, $\beta_{T-1}=0.5$ | `beta = linspace(0.01, 0.05, 1000)`, driving $\bar\alpha_T$ (the cumulative signal-retention product $\bar\alpha_t = \prod_{s=1}^{t}(1-\beta_s)$) to $5.5\times10^{-14}$ -- 79% of trained timesteps had $\sqrt{\bar\alpha_t} < 0.1$ |
 | 5 | `t = floor(uniform(low=1, high=T))` -- every timestep from 1 trainable | An invented `min_t=100` excluded $t=0..99$ from training entirely -- no counterpart in paper or reference |
 | 6 | Reverse loop runs `t = T-1 ... 0`, noise added at every step down to the final noise-free branch | Sampler truncated at `t=min_t`; the noise-free final branch was unreachable dead code |
 | 7 | Linear readout on the predicted mean (no output nonlinearity) | An added `sigmoid`/`tanh`-style activation squashed the mean prediction -- established by code comparison, not a quotable line |
@@ -135,11 +137,11 @@ The notebook was faithful -- it computed the KL against the true forward posteri
 
 ## Challenge 3: Fixing It -- Does the Denoiser Actually Work?
 
-With the forward posterior wired in, the correct KL loss, the paper's beta schedule, and `min_t` removed, the plateau broke: validation loss hit a floor around 0.001 within 3 epochs and stayed there. That is a much healthier-looking curve, but **it is not the same number as the 0.9425 plateau, and it should not be read against it.** Defect #1 changed the loss *function*, not just its value: pre-fix, the reported number was a per-pixel NLL of the clean image $x^{(0)}$; post-fix, it is a per-step KL to the forward posterior, which is naturally tiny at the high-SNR timesteps that dominate a random $t$ draw. Two different objectives, two different scales -- on a post whose whole thesis is "numbers eat pipelines," stacking 0.9425 and 0.001 as if they were the same measurement would be exactly the mistake this post is about. Nor is the low post-fix number, by itself, proof of anything about generation quality -- a low **per-step** KL only says the model's one-step reverse prediction is locally accurate. Ancestral sampling chains 999 of those one-step predictions together, and small per-step errors compound over the chain in ways a per-step loss cannot see.
+With the forward posterior wired in, the correct KL loss, the reference code's baseline beta schedule, and `min_t` removed, the plateau broke: validation loss hit a floor around 0.001 within 3 epochs and stayed there. The reported post-fix runs with a known size also used a different, much smaller network (4,989,396 or 46,405,524 parameters against 329,452,500), so this post cannot separate the effect of the objective from that of the network. The new curve looks much healthier, but **it is not the same number as the 0.9425 plateau, and it should not be read against it.** Defect #1 changed the loss *function*, not just its value: pre-fix, the reported number was a per-pixel NLL of the clean image $x^{(0)}$; post-fix, it is a per-step KL to the forward posterior, which is naturally tiny at the high-SNR timesteps that dominate a random $t$ draw. Two different objectives, two different scales -- on a post whose whole thesis is "numbers eat pipelines," stacking 0.9425 and 0.001 as if they were the same measurement would be exactly the mistake this post is about. Nor is the low post-fix number, by itself, proof of anything about generation quality -- a low **per-step** KL only says the model's one-step reverse prediction is locally accurate. Ancestral sampling chains 999 of those one-step predictions together, and small per-step errors compound over the chain in ways a per-step loss cannot see.
 
 So the useful next question isn't "did the loss go down" -- it's "does the learned reverse step actually point toward the data." The test: take a real digit, forward-diffuse it to a fixed timestep $t$, then run the **learned reverse chain** from there back to $t=0$, and measure how close the reconstruction is to the original.
 
-> **Reading the grids in this post.** Every rendered grid below uses $\mathrm{clamp}\!\left(\frac{x+1}{2}, 0, 1\right)$ -- a fixed, honest mapping from the model's $[-1,1]$ output space to displayable $[0,1]$. This is **not** `torchvision.utils.make_grid(..., normalize=True)`, which min-max-stretches the whole grid jointly to full contrast (`scale_each` defaults to `False`; stretching each image separately would require `scale_each=True`). That stretch is exactly what let this failure hide from visual inspection for a while: it makes degenerate, low-variance noise output look like a normal-contrast image.
+> **Reading the grids in this post.** Every rendered grid below uses $\mathrm{clamp}\left(\frac{x+1}{2}, 0, 1\right)$ -- a fixed, honest mapping from the model's $[-1,1]$ output space to displayable $[0,1]$. This is **not** `torchvision.utils.make_grid(..., normalize=True)`, which min-max-stretches the whole grid jointly to full contrast (`scale_each` defaults to `False`; stretching each image separately would require `scale_each=True`). That stretch is exactly what let this failure hide from visual inspection for a while: it makes degenerate, low-variance noise output look like a normal-contrast image.
 {: .prompt-warning }
 
 ![Reconstruction diagnostic, 5M model at 100 epochs: three corrupt/reconstruction pairs at t=100, t=300, t=600, and the clean originals, 8 columns each](/assets/img/posts/dpm-mnist-audit/diag-recon100.png)
@@ -221,7 +223,13 @@ A second, important caveat: the pixel-histogram summary can be fooled. Salt-and-
 
 ## Challenge 5: A 46M-Parameter Rewrite Didn't Fix It -- And That's Not a Contradiction
 
-Alongside the fidelity fixes, two architectural changes were tried: per-example timestep sampling (raising the number of distinct $t$ values touched per batch of 128 from 1 to a measured 120 -- close to the ~120 the birthday-problem estimate $N(1-e^{-k/N})$ predicts for drawing 128 samples with replacement from ~1000 timesteps), and residual connections to stop signal collapse through a deep stack. Two distinct measurements support this, and this post keeps them distinct rather than welding them into one ratio: the old 200-layer non-residual stack's **measured per-layer spatial std** collapsed from $3.10\times10^{-2}$ to $1.13\times10^{-8}$ by layer 7 alone, then plateaus at that fp32 floor for the remaining layers -- a real, directly measured number, and one that stops moving right where a naive endpoint-to-endpoint extrapolation from just the first 7 layers would keep going. Separately measured per-layer activation contraction under PyTorch's default init: about $0.574\times$ absent residual connections (close to the standard $1/\sqrt{3}\approx0.577$ result for this init family) -- a different quantity from the spatial-std series above, not derived from it and not to be read as its per-layer rate. Both are real, measured numbers; they are not the same measurement, and this post does not combine them into a single implied per-layer rate -- doing that from just the two endpoints of the (already-plateaued) spatial-std series is exactly the kind of unwarranted extrapolation this paragraph exists to head off. The new 8-layer residual stack instead **grows**, $4.84\times10^{-2}$ to $4.35\times10^{-1}$. Parameter count went from 4,989,396 to 46,405,524.
+Alongside the fidelity fixes, two architectural changes were tried: per-example timestep sampling (raising the number of distinct $t$ values touched per batch of 128 from 1 to a measured 120 -- close to the ~120 the birthday-problem estimate $N(1-e^{-k/N})$ predicts for drawing 128 samples with replacement from ~1000 timesteps), and residual connections to stop signal collapse through a deep stack. Two separate measurements concern the collapse.
+
+In the old 200-layer non-residual stack, the **measured per-layer spatial std** collapsed from $3.10\times10^{-2}$ to $1.13\times10^{-8}$ by layer 7 alone, then stayed at that fp32 floor for the remaining layers. The new 8-layer residual stack instead **grows**, $4.84\times10^{-2}$ to $4.35\times10^{-1}$.
+
+Per-layer activation contraction under PyTorch's default init, measured separately, is about $0.574\times$ without residual connections (close to the standard $1/\sqrt{3}\approx0.577$ result for this init family).
+
+These are two different quantities: the contraction factor is not the per-layer rate of the spatial-std series. As for size, the 4-layer run has 4,989,396 parameters and the 8-layer run 46,405,524.
 
 It did not fix unconditional full-MNIST generation at the budget this was run at (Challenge 4's "denser grey noise" row).
 
@@ -249,7 +257,7 @@ And it shouldn't be read as a regression either: the 46M run trained for 15 epoc
 
 - GPU: NVIDIA GeForce RTX 4060 Ti, 8,188 MiB VRAM, driver 591.86 (single GPU), no fixed seed (the repo has no `--seed` flag).
 - Env: conda env from the repo's `environment.yml` -- Python 3.9.23, PyTorch 2.5.1, torchvision 0.20.1, TensorBoard 2.21.0, NumPy 2.0.2, SciPy 1.13.1.
-- Diffusion: $T=1000$; $\beta_t = 1/\mathrm{linspace}(T, 2, T)$, so $\beta_0 = 0.001$, $\beta_{T-1} = 0.5$. Preprocessing: `ToTensor` + `Normalize((0.5,), (0.5,))` -> $[-1, 1]$. Adam, no LR scheduler.
+- Diffusion: $T=1000$; $\beta_t = 1/\mathrm{linspace}(T, 2, T)$ (the reference code's baseline line), so $\beta_0 = 0.001$, $\beta_{T-1} = 0.5$. Preprocessing: `ToTensor` + `Normalize((0.5,), (0.5,))` -> $[-1, 1]$. Adam, no LR scheduler.
 
 | Run | Arch | Params | Batch | LR | Epochs (steps) | t regime |
 |---|---|---:|---:|---:|---:|---|
@@ -270,8 +278,9 @@ The 5M end-to-end `sample(64)` call measured 34.4 s against 34.2 s extrapolated 
 ## What Didn't Work / Limitations
 
 - **Full unconditional MNIST generation does not produce recognizable digits**, at any checkpoint tested (5M at epochs 8/40/100; 46M at epoch 15). This is the headline negative result of this audit, not a caveat to it.
-- **The fixes are local, unpushed commits** (local `main` at `960e153`). The [public repo linked below](https://github.com/youngunghan/Deep-Unsupervised-Learning-using-Nonequilibrium-Thermodynamics) still contains the code audited in Challenge 2 -- the seven defects, not the fix. There is currently no way for a reader to clone the corrected version.
+- **The fixes are local, unpushed commits** (local `main` at `960e153`), still unpushed as of December 2026. The [public repo linked below](https://github.com/youngunghan/Deep-Unsupervised-Learning-using-Nonequilibrium-Thermodynamics) still contains the code audited in Challenge 2 -- the seven defects, not the fix. There is currently no way for a reader to clone the corrected version.
 - **No fixed seed.** The repo has no `--seed` flag; none of the runs above are bit-reproducible as reported.
+- **The network changed as well as the objective.** The plateau was measured on a 329,452,500-parameter network. The reported post-fix runs with a known size also used a different, much smaller network (4,989,396 and 46,405,524 parameters), so this post cannot separate the effect of the objective from that of the network. The missing posterior is one confirmed defect of the code, not a demonstrated sole reason for the plateau.
 - **At $t=600$, reconstruction MSE (0.620) exceeds the constant-mean trivial baseline (0.386)** -- past that corruption level, the reverse chain currently does worse than emitting nothing. That is a real ceiling on how far into the forward process the denoiser is presently useful, not smoothed over in Results.
 - **The pixel-histogram diagnostic can be fooled** by salt-and-pepper speckle, which is itself bimodal. It's a cross-check on the qualitative read, not a replacement for it.
 - **T-sampling regime, learning rate, and step budget are all confounded together** in the Challenge 4 ladder, not just one axis -- no easy dataset was run under the paper-faithful shared-t/1e-3-lr regime the 5M full-MNIST run used. The step-budget confound cuts in the conclusion's favor (the failing run trained longest), but the other two remain open.
@@ -280,7 +289,7 @@ The 5M end-to-end `sample(64)` call measured 34.4 s against 34.2 s extrapolated 
 
 ## Conclusion
 
-1. A validation loss that stops moving is not evidence of convergence by itself -- compute what the cheapest constant predictor costs on the same loss function and check the plateau against it. Here, 0.9425 was both "the training curve flattened" and "a 329M-parameter model matched a 2-parameter baseline to four significant figures."
+1. A validation loss that stops moving is not evidence of convergence by itself -- compute what the cheapest constant predictor costs on the same loss function and check the plateau against it. Here, 0.9425 was both "the training curve flattened" and "a 329M-parameter model matched a 2-parameter baseline to within about 0.0001."
 2. A low per-step loss and a working reconstruction test are necessary but not sufficient for good unconditional generation -- 999 chained sampling steps compound errors a per-step KL cannot see.
 3. When a model partially fails, a difficulty ladder (synthetic shapes -> one class -> the full multimodal target) is a cheap way to tell "still broken" from "genuinely hard," and it's worth running before assuming either.
 
