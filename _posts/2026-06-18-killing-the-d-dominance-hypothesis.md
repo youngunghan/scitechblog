@@ -3,11 +3,11 @@ title: "Testing a Hypothesis Cheaply: Weakening the Discriminator Did Not Help i
 date: 2026-06-18 12:00:00 +0900
 categories: [AI, Generative Models]
 tags: [gan, clip, text-to-image, fid, training-stability, ema, ttur, pytorch]
-description: "Our text-to-image GAN peaked at epoch 20 then degraded. Four single-seed configurations using EMA, separate learning rates, label smoothing, and fewer discriminator updates did not robustly improve the same-N FID estimate."
+description: "Our text-to-image GAN peaked at epoch 20 then degraded. Three single-seed intervention configurations using EMA, separate learning rates, label smoothing, and, in two cases, fewer discriminator updates did not robustly improve the same-N FID estimate over a baseline."
 author: seoultech
 image:
   path: assets/img/posts/gan-d-dominance/compare_fid.png
-  alt: "Standard FID versus epoch for four runs that progressively weaken the discriminator; all plateau around 160"
+  alt: "Standard FID versus epoch for the baseline and three intervention runs; every curve oscillates and none drops meaningfully below ~160"
 mermaid: true
 ---
 
@@ -17,9 +17,12 @@ Once I replaced the non-standard feature extractor (a [previous post]({% post_ur
 
 The loss curves suggested a familiar story — the discriminator's loss kept falling while the generator's kept rising. One plausible hypothesis was **the discriminator is overpowering the generator**, motivating a probe with separate learning rates, EMA, label smoothing, and fewer D steps. The loss magnitudes alone do not diagnose dominance, and EMA stabilizes G rather than weakening D directly.
 
-Instead of assuming it, I tested it cheaply. Four configurations changed common balance/stability levers against a pre-registered success threshold. Best FID estimates clustered at **159–184**, so this sweep found **no robust improvement from the tested interventions**. That lowers the priority of the D-dominance hypothesis for this setup; it does not eliminate it, because the configurations bundle multiple changes, use one training seed, and inherit evaluation noise.
+Instead of assuming it, I tested it cheaply. Three intervention configurations changed common balance/stability levers, with one baseline for comparison and a pre-registered success threshold. The best FID estimates of the four runs clustered at **159–184**, so this sweep found **no robust improvement from the tested interventions**. That lowers the priority of the D-dominance hypothesis for this setup; it does not eliminate it, because the configurations bundle multiple changes, use one training seed, and inherit evaluation noise.
 
-> **Setup.** Multi-stage CLIP-guided GAN (64→128→256, per-stage discriminators, CLIP ViT-B/32 text conditioning). 25% subset of MM-CelebA-HQ captions: 2,490 train / 510 test. Single RTX 4060 Ti (8 GB), batch 4, ~204 s/epoch, configured training/data-split seed 42, PyTorch 2.4. FID uses torchmetrics 2048-d pool3 with one fake per test image, conditioned on that image's first stored caption. With only 510 samples in a 2048-d space, the covariance estimate is rank-deficient and biased; these values support same-N comparisons inside this sweep, not direct comparison with 50k-sample literature FIDs. The historical curves predate even a run-level evaluation seed and include unrecorded sampling noise. The script as audited (`6fac9ec`, after `5d0de43`) seeded once before its checkpoint loop, so each checkpoint still received different noise when the epoch list or order changed. **Update (2026-07).** `experiments/eval_curve.py` now reseeds after loading each checkpoint, so the sample stream is checkpoint-order invariant; the curves below are unchanged and still carry the original noise. Dataset images are licensed, so only metric plots are shown.
+> **Setup.** Multi-stage CLIP-guided GAN (64→128→256, per-stage discriminators, CLIP ViT-B/32 text conditioning). 25% subset of MM-CelebA-HQ captions: 2,490 train / 510 test. Single RTX 4060 Ti (8 GB), batch 4, ~204 s/epoch, configured training/data-split seed 42, PyTorch 2.4. FID uses torchmetrics 2048-d pool3 with one fake per test image, conditioned on that image's first stored caption. With only 510 samples in a 2048-d space, the covariance estimate is rank-deficient and biased; these values support same-N comparisons inside this sweep, not direct comparison with 50k-sample literature FIDs. The historical curves predate even a run-level evaluation seed and include unrecorded sampling noise. The script as audited (`e666baa`, after `00e8d8e`) seeded once before its checkpoint loop, so each checkpoint still received different noise when the epoch list or order changed. **Update (2026-07).** `experiments/eval_curve.py` now reseeds after loading each checkpoint, so the sample stream is checkpoint-order invariant; the curves below are unchanged and still carry the original noise. Dataset images are licensed, so only metric plots are shown.
+{: .prompt-info }
+
+> **Update (2026-12).** An earlier version counted the baseline among the configurations that changed something; there are three intervention configurations and one baseline, and only two of the three used fewer discriminator updates. Its EMA snippet averaged parameters only and now also copies buffers such as BatchNorm statistics, as the repository's `ema_update` does. Commit ids were updated to the current public history.
 {: .prompt-info }
 
 For the model map behind this experiment, see the companion architecture note: ["MS-CLIP-GAN Architecture: How a CLIP-Guided Multi-Stage GAN Is Wired"]({% post_url 2026-06-18-ms-clip-gan-architecture %}). Short version: this is a three-stage generator with three stage-wise discriminators, so the balance question was not abstract — it was specifically whether that discriminator stack was too strong for the generator refiners.
@@ -55,10 +58,15 @@ import torch
 
 @torch.no_grad()
 def ema_update(ema_model, model, decay=0.999):
-    """In-place EMA of generator weights: ema <- decay*ema + (1-decay)*model."""
+    """In-place EMA of the generator: average the parameters, copy the buffers."""
     ema_params = dict(ema_model.named_parameters())
     for name, p in model.named_parameters():
         ema_params[name].mul_(decay).add_(p.detach(), alpha=1.0 - decay)
+    # end for
+    # BatchNorm running statistics are buffers, not parameters
+    ema_bufs = dict(ema_model.named_buffers())
+    for name, b in model.named_buffers():
+        ema_bufs[name].copy_(b)
     # end for
 # end def
 ```
@@ -75,7 +83,9 @@ The operational question is binary — *does one of these balance/stability conf
 | swB_mild | 5e-5 | every 2 steps | 0.999 | 0.9 |
 
 ```bash
-# example: the most aggressive D-weakening run (others change only the four D-weakening levers)
+# example: the most aggressive D-weakening run. swB_mild differs only
+# in --d_lr and --d_update_every; stable also trains longer
+# (--num_epochs 100 --save_freq 10)
 PYTHONPATH="$(pwd)" python scripts/train.py --name swA_aggr --data_path data/trainset_sub.zip \
     --use_uncond_loss --use_contrastive_loss --use_mixed_loss \
     --use_ema --ema_decay 0.999 --d_lr 2e-5 --real_label_smooth 0.9 --d_update_every 3 \
@@ -94,7 +104,7 @@ flowchart TD
     C --> C2["Confirmed: weakening D<br/>made it worse"]
 ```
 
-The two aggressive probes (`swA_aggr`, `swB_mild`) are short — 40 epochs covers the early peak/oscillation region that matters here, about 1.5–2 h each on the 8 GB GPU; `baseline` reuses the original 100-epoch run and `stable` extends to ~90. The whole sweep is an afternoon, not a week.
+The two aggressive probes (`swA_aggr`, `swB_mild`) are short — 40 epochs covers the early peak/oscillation region that matters here, about 1.5–2 h each on the 8 GB GPU; `baseline` reuses the original 100-epoch run, and `stable` also trained for 100 epochs; the last evaluated checkpoint of both is epoch 90. The whole sweep fits in a day, not a week.
 
 ## Results: Weakening D Didn't Help
 
@@ -111,10 +121,10 @@ _All four runs overlaid. Best estimates cluster at 159–184 with large epoch-to
 Reading against the pre-registered thresholds, while remembering that no uncertainty interval or repeated training seed was available:
 
 - The two runs that came out **worse** than baseline were `stable` (179) and `swA_aggr` (184) — the opposite of the hypothesis. (Note this isn't the aggressiveness ordering: `stable` is actually the *mildest* weakening — d_lr merely halved, D still updated every step — while the genuinely aggressive probes are `swA_aggr` and `swB_mild`, and `swB_mild`, which weakens D more than `stable` on both axes, was the *best* run at 159.)
-- `swB_mild` hit **159**, which lands in the 150–165 "baseline-equivalent" band, not the < 150 "reopen" band. And it is fragile: that run swung 252 → 165 → 159 over epochs 25–35, so 159 is the bottom of a ±50 oscillation that happens to fall on the last epoch, not a stable new minimum.
+- `swB_mild` hit **159**, which lands in the 150–165 "baseline-equivalent" band, not the < 150 "reopen" band. And it is fragile: that run swung 252 → 165 → 159 over epochs 25–35, so 159 is the bottom of a ±50 oscillation that happens to fall on the last evaluated epoch, not a stable new minimum.
 - The d_loss/g_loss gap stayed wide in every run. That diagnostic did not respond cleanly even when D's learning rate and update frequency were reduced, but raw GAN loss magnitudes are not a calibrated measure of which network is "winning."
 
-Across these four settings, there was no consistent stabilization and no clean break below the baseline-equivalent band. (`stable` reached its numerical minimum later, at epoch 60, so it would be inaccurate to say that no peak moved later.) The result does not support prioritizing these bundled interventions, but repeated seeds and one-factor ablations would be required to reject D-dominance more broadly.
+Across the three intervention settings, there was no consistent stabilization and no clean break below the baseline-equivalent band. (`stable` reached its numerical minimum later, at epoch 60, so it would be inaccurate to say that no peak moved later.) The result does not support prioritizing these bundled interventions, but repeated seeds and one-factor ablations would be required to reject D-dominance more broadly.
 
 ## What Didn't Work / Limitations
 
@@ -128,7 +138,7 @@ The honest summary is that *the entire sweep "didn't work"* — and that is the 
 
 ## Conclusion
 
-1. **The tested balance/stability configurations did not robustly help.** In one-seed runs, EMA plus lower D learning rates, label smoothing, and reduced D-update frequency left the 510-sample FID estimates in a 159–184 band.
+1. **The tested balance/stability configurations did not robustly help.** In one-seed runs, EMA plus lower D learning rates, label smoothing, and, in two of them, reduced D-update frequency left the best 510-sample FID estimate of each run in a 159–184 band.
 2. **The sweep does not identify the bottleneck.** It lowers the priority of these configurations, but data scale, objectives, architecture, D/G balance, and run variance remain confounded.
 3. **A cheap negative probe is a prioritization result, not a proof.** It justified trying a different intervention next while preserving the need for repeated seeds and cleaner ablations before making a causal claim.
 
@@ -139,11 +149,16 @@ Future work follows directly: test a different limited-data intervention. DiffAu
 The three auxiliary losses (`--use_uncond_loss --use_contrastive_loss --use_mixed_loss`) are the shared base config for every run in the sweep; the D-weakening stability levers are opt-in flags layered on top, and the whole pipeline — data prep, train, FID/IS curve, plots — is scripted:
 
 ```bash
-# audited source branch: fix/correctness-audit at 6fac9ec
-git checkout 6fac9ec
+# audited source commit: e666baa
+git checkout e666baa
 export PYTHONPATH="$(pwd)"
 
-# one D-weakening config (vary the four D-weakening levers for the others)
+# not built here: data/trainset_sub.zip and data/testset_sub.zip (see
+# Reproduction in the DiffAugment follow-up). Run inside the
+# msclipgan environment of environment.yml.
+
+# one D-weakening config; for swA_aggr and stable see the first
+# command block above
 python scripts/train.py --name swB_mild --data_path data/trainset_sub.zip \
     --use_uncond_loss --use_contrastive_loss --use_mixed_loss \
     --use_ema --ema_decay 0.999 --d_lr 5e-5 --real_label_smooth 0.9 --d_update_every 2 \
@@ -152,17 +167,18 @@ python scripts/train.py --name swB_mild --data_path data/trainset_sub.zip \
 # standard 2048-d FID/IS curve over the newest matching run
 CKPT="$(ls -dt checkpoints/swB_mild-*/ckpt | head -n 1)"
 [ -n "$CKPT" ] || { echo "no swB_mild checkpoint directory" >&2; exit 1; }
-python experiments/eval_curve.py data/testset_sub.zip "$CKPT" auto out.json
+# explicit epochs: `auto` would also evaluate the last checkpoint (epoch 39)
+python experiments/eval_curve.py data/testset_sub.zip "$CKPT" 0,5,10,15,20,25,30,35 out.json
 ```
 
-Environment: PyTorch 2.4, CLIP ViT-B/32, single RTX 4060 Ti (8 GB). The sweep implementation/results entered at commit `5c9d75d`; `6fac9ec` is the commit these runs were audited against. **Update (2026-07).** `6fac9ec` has since been merged into `main` (via `origin/fix/correctness-audit` -> PR #1 -> `main`), so it is no longer a branch tip; check it out by SHA (as above), not by branch name, to reproduce this snapshot. The configured training/data split seed was 42, but the committed curves predate evaluator seed commit `5d0de43`. That commit calls `torch.manual_seed(42)` only once before the checkpoint loop, so results remain epoch-list/order dependent. Reset the generator per checkpoint or reuse explicit fixed latent tensors, then repeat sampling and training seeds before treating differences as reproducible. Baseline epoch 20 remains the promoted artifact **for this pre-DiffAugment sweep**; the later DiffAugment run measured a lower, not-yet-promoted estimate.
+Environment: PyTorch 2.4, CLIP ViT-B/32, single RTX 4060 Ti (8 GB). The sweep implementation/results entered at commit `d2af97d`; `e666baa` is the commit these runs were audited against. **Update (2026-07).** `e666baa` has since been merged into `main` (via `origin/fix/correctness-audit` -> PR #1 -> `main`), so it is no longer a branch tip; check it out by SHA (as above), not by branch name, to reproduce this snapshot. The configured training/data split seed was 42, but the committed curves predate evaluator seed commit `00e8d8e`. That commit calls `torch.manual_seed(42)` only once before the checkpoint loop, so results remain epoch-list/order dependent. Reset the generator per checkpoint or reuse explicit fixed latent tensors, then repeat sampling and training seeds before treating differences as reproducible. Baseline epoch 20 remains the promoted artifact **for this pre-DiffAugment sweep**; the later DiffAugment run measured a lower, not-yet-promoted estimate.
 
 > **Source-report warning.** The linked commit's `experiments/RESULTS.md` predates this interpretation audit and still presents D-dominance as rejected and ruled out. Use that file for numeric artifact paths and implementation provenance; the single-seed, bundled-intervention, and evaluator caveats in this post supersede its causal wording.
 {: .prompt-warning }
 
 ## Resources
 
-- **Source snapshot** — [audited `fix/correctness-audit` commit `6fac9ec`](https://github.com/youngunghan/MS-CLIP-GAN-Multi-Stage-Text-to-Image-Generation-with-CLIP-Guided-Synthesis/tree/6fac9ec)
+- **Source snapshot** — [audited `fix/correctness-audit` commit `e666baa`](https://github.com/youngunghan/MS-CLIP-GAN-Multi-Stage-Text-to-Image-Generation-with-CLIP-Guided-Synthesis/tree/e666baa)
 - **TTUR & FID** — Heusel et al., *GANs Trained by a Two Time-Scale Update Rule...*, NeurIPS 2017 ([arXiv:1706.08500](https://arxiv.org/abs/1706.08500))
 - **EMA / generator averaging** — Yazıcı et al., *The Unusual Effectiveness of Averaging in GAN Training*, ICLR 2019 ([arXiv:1806.04498](https://arxiv.org/abs/1806.04498))
 - **Multi-stage T2I GANs** — StackGAN++ ([arXiv:1710.10916](https://arxiv.org/abs/1710.10916)); LAFITE ([arXiv:2111.13792](https://arxiv.org/abs/2111.13792))
