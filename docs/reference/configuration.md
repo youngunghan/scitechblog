@@ -61,5 +61,6 @@
 
 - **Busuanzi는 제거하지 않고 GoatCounter와 나란히 계속 운영합니다.** 이유: Busuanzi가 그동안 누적해 온 사이드바 "Total Views" 총계는 GoatCounter 도입 이전 트래픽을 포함하고 있고, GoatCounter는 이 과거 데이터를 소급(backfill)할 방법이 없습니다. Busuanzi를 끄면 그 누적치가 사라지므로, 사이드바의 누적 총계는 Busuanzi가 계속 담당하고 GoatCounter는 글별 조회수 + 대시보드 통계를 새로 추가하는 역할로 둡니다.
 - 두 카운터는 서로 다른 위치에 독립적으로 표시되어 충돌하지 않습니다: Busuanzi는 사이드바 전역 "Total Views"(`#busuanzi_value_site_pv`), GoatCounter pageviews는 글 페이지 내 개별 조회수(`#pageviews`)입니다.
+- **숫자가 비지 않게 넣어 둔 값:** Busuanzi API는 가끔 502를 돌려주고(2026-12-24에 15번 요청 중 2번), 광고 차단 목록 EasyPrivacy는 이 주소를 막습니다. 그때 스크립트는 숫자를 쓰지 않아 "Total Views" 글자만 남습니다. 그래서 `_includes/sidebar.html`의 `#busuanzi_value_site_pv` 안에 마지막으로 확인한 총계(`3554+`, 2026-12-24)를 넣어 두었습니다. 응답이 오면 최신 숫자로 바뀝니다. 이 값은 자동으로 갱신되지 않으므로 가끔 직접 올려 줍니다.
 - (참고, 현재는 적용하지 않음) 만약 향후 Busuanzi를 끄기로 결정한다면 `_includes/sidebar.html`에서 `<!-- #busuanzi_container_site_pv 관련 블록 -->`(nav의 `</nav>` 직후, `.sidebar-bottom` 직전)을 제거하면 됩니다. 제거 시 스크립트 태그(`https://` 절대경로 유지)와 `#busuanzi_value_site_pv` span을 가리키는 앵커 링크를 추가하지 않도록 주의합니다 — 과거 html-proofer 실패 이력은 [2025-11-26 트러블슈팅 글](../../_posts/2025-11-26-troubleshooting-visitor-counter.md)에 기록되어 있습니다.
 - `THIRD_PARTY_NOTICES.md`는 번들/vendored 코드(Chirpy 테마, 논문 그림, npm/gem 의존성) 범위만 다룹니다. Busuanzi·GoatCounter는 둘 다 외부 호스팅 스크립트를 브라우저가 직접 불러오는 방식(런타임 원격 호출)이라 이 범위 밖이며 별도 고지 항목을 추가하지 않았습니다.
