@@ -12,6 +12,9 @@ math: true
 mermaid: true
 ---
 
+> **Update (2026-12).** An earlier version listed the stack idea as a failed approach. A plain stack of `(` forgets where the stars are, but two stacks of indices solve the problem in $O(N)$ time. The post now also says why tracking a range is enough.
+{: .prompt-info }
+
 ## Problem
 
 > [LeetCode 678. Valid Parenthesis String](https://leetcode.com/problems/valid-parenthesis-string/)
@@ -25,7 +28,7 @@ Output: true
 
 ---
 
-## Initial Thought (Failed)
+## Initial Thought
 
 Use **Recursion** (DFS) for every `*`.
 - When `*` is met, branch into 3 cases: `(`, `)`, or `''` (empty).
@@ -33,7 +36,8 @@ Use **Recursion** (DFS) for every `*`.
 - This is exponential and will TLE for $N=100$.
 
 How about a **Stack**?
-- `*` complicates the stack because we don't know the future. We can't greedily pop.
+- A plain stack of `(` forgets where the stars are, but two stacks of indices, one for `(` and one for `*`, solve it in $O(N)$ time and $O(N)$ space.
+- Tracking a range needs only $O(1)$ space.
 
 ---
 
@@ -46,7 +50,9 @@ Instead of tracking the *exact* number of open parentheses, we should track the 
 - `*`:
     - Can act as `)`: Decrement min.
     - Can act as `(`: Increment max.
-    - Can act as empty: No change to logical "center" (effectively captured by range).
+    - Can act as empty: The count does not change, and the old values stay inside the new range.
+
+Why a range is enough: every open count between `min_open` and `max_open` is reachable. `(` and `)` shift the whole interval, and `*` widens it by one on each side without leaving a gap. A count below 0 is not allowed, so we clamp `min_open` at 0. If `min_open == 0` at the end, one assignment of the stars closes everything.
 
 ---
 
