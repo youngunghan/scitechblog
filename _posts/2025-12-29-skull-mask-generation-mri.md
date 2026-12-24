@@ -389,6 +389,8 @@ The eight-process estimate assumes perfect scaling and ignores process startup, 
 
 ### Batch Processing Script
 
+The function that combines the steps above, `create_skull_mask`, is not included in this post, so this script shows the batch structure and does not run as printed.
+
 ```python
 import numpy as np
 from multiprocessing import Pool
