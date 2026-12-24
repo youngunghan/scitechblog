@@ -1,0 +1,26 @@
+# CSMAIR
+
+> Computer Science, Medical AI, Industrial Computer Vision, Generative Models, and Evaluation Audits by Youngung Han (Ph.D. candidate). Posts emphasize reproducibility, metric auditing, negative results, and careful paper reviews.
+
+## Key Pages
+
+- [Home](https://youngunghan.github.io/scitechblog/): Latest posts and site overview.
+- [About](https://youngunghan.github.io/scitechblog/about/): Author profile, research interests, affiliations, and selected publications (Google Scholar linked).
+- [Atom Feed](https://youngunghan.github.io/scitechblog/feed.xml): Syndication feed for recent posts.
+- [Archives](https://youngunghan.github.io/scitechblog/archives/): Chronological post index.
+- [Categories](https://youngunghan.github.io/scitechblog/categories/): Posts grouped by topic.
+- [Tags](https://youngunghan.github.io/scitechblog/tags/): Posts indexed by tag.
+
+## Selected 2026 Research & Audit Posts
+
+- [Held-Out in Name Only: Two Leaks and a Confound in My Detector's Evaluation](https://youngunghan.github.io/scitechblog/posts/detector-evaluation-leakage-self-audit/): Self-audit uncovering evaluation leakage and confounds in object detection.
+- [When 0.91 mAP Still Fails: Fixing Safety-Gear False Positives with Empty-GT Negatives](https://youngunghan.github.io/scitechblog/posts/rtmdet-safety-gear-false-positives/): Diagnosing and fixing industrial safety-gear false positives in RTMDet.
+- [Your Loss Converged. The Model Learned Two Numbers.](https://youngunghan.github.io/scitechblog/posts/dpm-mnist-audit/): Empirical failure-mode audit of a diffusion model trained on MNIST.
+- [Numbers Eat Pipelines: Three Projects, One Habit of Distrusting Your Own Metrics](https://youngunghan.github.io/scitechblog/posts/numbers-eat-pipelines/): Cross-project synthesis on metric failures in ML pipelines.
+- [How to Actually Report FID: A Single-GPU Reproducibility Checklist](https://youngunghan.github.io/scitechblog/posts/how-to-actually-report-fid-checklist/): Practical checklist for reproducible FID reporting.
+- [Your FID of 0.24 Isn't Near-Perfect — It's the Wrong Feature Space](https://youngunghan.github.io/scitechblog/posts/troubleshooting-fid-wrong-feature-space/): Debugging misleadingly low FID scores caused by feature-space mismatch.
+- [Can DiffAugment Break the FID-160 Ceiling? A Limited-Data Remedy on a 2,490-Image CLIP-GAN](https://youngunghan.github.io/scitechblog/posts/can-diffaugment-break-the-fid-ceiling/): Controlled limited-data ablation study for GAN training.
+- [Testing a Hypothesis Cheaply: Weakening the Discriminator Did Not Help in Four Runs](https://youngunghan.github.io/scitechblog/posts/killing-the-d-dominance-hypothesis/): Negative-result report testing discriminator dominance.
+- [Making an ESM2 Protein Variant Classifier Practical](https://youngunghan.github.io/scitechblog/posts/esm2-position-aware-protein-variant-classifier/): Engineering a position-aware ESM2 classifier for protein variants.
+- [Paper Review: Deep Unsupervised Learning using Nonequilibrium Thermodynamics](https://youngunghan.github.io/scitechblog/posts/review-diffusion-probabilistic-models/): Detailed walkthrough of the original diffusion probabilistic models paper.
+- [Paper Review: RTMDet](https://youngunghan.github.io/scitechblog/posts/review-rtmdet-real-time-detector/): Technical review of RTMDet architecture and training recipe.

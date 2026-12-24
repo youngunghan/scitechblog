@@ -2,6 +2,8 @@
 icon: fas fa-trophy
 order: 2
 title: AI Challenge
+hidden: true
+sitemap: false
 ---
 
 Inspired by [Scott Young's MIT Challenge](https://www.scotthyoung.com/blog/myprojects/mit-challenge-2/)
