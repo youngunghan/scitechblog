@@ -3,7 +3,7 @@ title: "Numbers Eat Pipelines: Three Projects, One Habit of Distrusting Your Own
 date: 2026-06-22 07:00:00 +0900
 categories: [AI, Best Practices]
 tags: [reproducibility, model-evaluation, fid, negative-results, mlops, diffusion-models]
-description: "A detector reported 0.91 near-train mAP, a GAN reported a non-standard FID of 0.24, and a diffusion model's validation loss plateaued at 0.9425 -- the exact NLL of a two-scalar constant baseline. All three numbers were easy to overinterpret until their pipelines were audited."
+description: "A detector reported 0.91 near-train mAP, a GAN reported a non-standard FID of 0.24, and a diffusion model's validation loss plateaued at 0.9425 -- the NLL of a two-scalar constant baseline. All three numbers were easy to overinterpret until their pipelines were audited."
 author: seoultech
 image:
   path: assets/img/posts/numbers-eat-pipelines/cover.png
@@ -17,9 +17,12 @@ Three unrelated projects on this blog — a safety-gear **object detector**, a t
 
 - The detector scored **0.91 mAP**. It also fired `helmet_off` on workers wearing helmets.
 - The GAN scored **FID 0.24** in a non-standard feature space. A canonical 2048-d re-evaluation on one N=510 draw was **~205**.
-- The diffusion model's validation loss plateaued at **0.9425**. That was the exact analytic NLL of the best constant two-scalar Gaussian — a 329,452,500-parameter network scoring like a two-parameter one.
+- The diffusion model's validation loss plateaued at **0.9425**. That was the analytic NLL of the best constant two-scalar Gaussian — a 329,452,500-parameter network scoring like a two-parameter one.
 
 None of these results was fabricated by the model. All three were **pipeline-dependent measurements presented without enough scope** — and the habit that caught that problem is portable across domains. This post pulls the three threads together and shows how a cheap experiment can reprioritize a hypothesis without pretending to prove its cause.
+
+> **Update (2026-12).** This post called the missing forward posterior the root cause of the diffusion plateau. It is one confirmed defect: the reported post-fix runs with a known size also used a different, much smaller network, so the two effects cannot be separated. The hypothesis sweep had three intervention configurations and one baseline, not four interventions, and the cover now shows all three projects. The detector comparison also differed in training length, not only in the seed.
+{: .prompt-info }
 
 ## Failure mode #1 — a non-comparable generative metric
 
@@ -29,13 +32,13 @@ The tell was a mismatch between the tiny number and visibly blurry samples. Publ
 
 ## Failure mode #2 — a near-train detection split
 
-The detector's "held-out" validation split wasn't held out the way it looked: AIHub's official split interleaves frames *within the same clip*, so ~94% of validation frames sat within ±1 label-index of a training frame from the same fixed camera. The 0.91 was a **near-train** number. A second probe (false positives) overlapped the training negatives, and an unfixed seed blurred the small deltas. The [self-audit is here]({% post_url 2026-06-14-detector-evaluation-leakage-self-audit %}).
+The detector's "held-out" validation split wasn't held out the way it looked: AIHub's official split interleaves frames *within the same clip*, so ~94% of validation frames sat within ±1 label-index of a training frame from the same fixed camera. The 0.91 was a **near-train** number. A second probe (false positives) overlapped the training negatives, and the compared models differed in seed and in training length. The [self-audit is here]({% post_url 2026-06-14-detector-evaluation-leakage-self-audit %}).
 
 Same shape as the first failure mode: the scalar could be computed correctly while answering the wrong deployment question. "Fakes from one fixed prompt" (a second FID sampling bug) and "validation frames from training clips" (the mAP split issue) both narrow the evaluated distribution without making that scope obvious.
 
 ## Failure mode #3 — a converged loss that wasn't
 
-A public PyTorch reimplementation of Sohl-Dickstein et al. 2015 (arXiv:1503.03585) had its MNIST validation loss pinned at 0.9424–0.9426 for thousands of batches. A flat loss reads as convergence — until you compute what a trivial baseline costs on the same objective. Normalized to [-1, 1], MNIST test has global mean -0.7350 and std 0.6210; the analytic NLL of the best constant two-scalar Gaussian fit to that data is 0.9425. A 329,452,500-parameter model was matching a two-parameter baseline to four significant figures. The root cause: the forward posterior `q(x^(t-1)|x^(t),x^(0))` — the term the paper's entire training objective is built from — appeared nowhere in the image-model code path. The [full audit is here]({% post_url 2026-07-22-dpm-mnist-audit %}).
+A public PyTorch reimplementation of Sohl-Dickstein et al. 2015 (arXiv:1503.03585) had its MNIST validation loss pinned at 0.9424–0.9426 for thousands of batches. A flat loss reads as convergence — until you compute what a trivial baseline costs on the same objective. Normalized to [-1, 1], MNIST test has global mean -0.7350 and std 0.6210; the analytic NLL of the best constant two-scalar Gaussian fit to that data is 0.9425. A 329,452,500-parameter model was matching a two-parameter baseline to within about 0.0001. One confirmed defect: the forward posterior `q(x^(t-1)|x^(t),x^(0))` — the term the paper's entire training objective is built from — appeared nowhere in the image-model code path. It is not shown to be the only cause: the reported post-fix runs with a known size also used a different, much smaller network, so the audit cannot separate the effect of the objective from that of the network. The [full audit is here]({% post_url 2026-07-22-dpm-mnist-audit %}).
 
 Same smell as the other two, with a twist specific to this domain: the samples were visibly noise while the loss looked converged, and nobody caught it by eye because `torchvision`'s `make_grid(normalize=True)` min-max-stretches degenerate output to full contrast before rendering. A near-uniform noise tensor gets stretched until it looks like a normal-contrast image in TensorBoard — the rendering pipeline hid the failure exactly the way the wrong feature space hid the FID one.
 
@@ -46,9 +49,9 @@ A single-scalar metric is a **compression of the truth**, and the compression ar
 | | generative (FID) | detection (mAP) | diffusion (val loss) |
 |---|---|---|---|
 | headline | 0.24 (non-standard; canonical N=510 draw ~205) | 0.91 (near-train) | 0.9425 (equals a 2-scalar baseline) |
-| where it broke | feature space + input pipeline | the train/val split (sampling) | the objective (missing forward posterior) + the sample rendering |
+| where it broke | feature space + input pipeline | the train/val split (sampling) | the objective (missing forward posterior, one confirmed defect) + the sample rendering |
 | the smell | "too good vs literature" | "too good vs reality (false positives)" | "converged vs visibly noisy samples" |
-| the fix | pin extractor/pipeline/N | split by clip, disjoint probes, fixed seed | diff the reference implementation line by line; render with a fixed inverse mapping |
+| the fix | pin extractor/pipeline/N | split by clip, disjoint probes, same seed and schedule | diff the reference implementation line by line; render with a fixed inverse mapping |
 | reusable artifact | [FID checklist]({% post_url 2026-06-22-how-to-actually-report-fid-checklist %}) | [anti-fooling rules]({% post_url 2026-06-14-detector-evaluation-leakage-self-audit %}) | [difficulty ladder]({% post_url 2026-07-22-dpm-mnist-audit %}) |
 
 ```mermaid
@@ -62,9 +65,9 @@ The practical rule all three projects converged on: **never quote a metric you h
 
 ## The other half: kill wrong hypotheses cheaply
 
-Distrust applies to your *explanations*, not just your *measurements*. Once the GAN used the canonical feature definition, its historical N=510 estimates plateaued around ~160 and its losses suggested a tempting hypothesis: **D may be too strong**. The raw loss magnitudes were not themselves a calibrated dominance diagnostic.
+Distrust applies to your *explanations*, not just your *measurements*. Once the GAN used the canonical feature definition, its best historical N=510 estimate at that point was ~163, and its losses suggested a tempting hypothesis: **D may be too strong**. The raw loss magnitudes were not themselves a calibrated dominance diagnostic.
 
-So I [tested it instead of assuming it]({% post_url 2026-06-18-killing-the-d-dominance-hypothesis %}): four single-seed configurations bundled EMA, separate learning rates, label smoothing, and reduced D-update frequency against a pre-registered decision rule. None robustly broke the baseline-equivalent band, which lowered the priority of those settings but did not reject D-dominance generally. A later single DiffAugment run produced a lower same-N estimate, [163 → 118.5]({% post_url 2026-06-19-can-diffaugment-break-the-fid-ceiling %}); without repeated seeds or overfitting diagnostics, that supports a promising intervention rather than proving its mechanism.
+So I [tested it instead of assuming it]({% post_url 2026-06-18-killing-the-d-dominance-hypothesis %}): three single-seed intervention configurations, compared with one baseline under a pre-registered decision rule, bundled EMA, separate learning rates, label smoothing, and, in two of them, reduced D-update frequency. None robustly broke the baseline-equivalent band, which lowered the priority of those settings but did not reject D-dominance generally. A later single DiffAugment run produced a lower same-N estimate, [163 → 118.5]({% post_url 2026-06-19-can-diffaugment-break-the-fid-ceiling %}); without repeated seeds or overfitting diagnostics, that supports a promising intervention rather than proving its mechanism.
 
 The [diffusion audit's difficulty ladder]({% post_url 2026-07-22-dpm-mnist-audit %}) is the same move again, run cheaper. Once the training objective was fixed, full-MNIST generation still came out as speckle, and the tempting hypothesis was "the sampler or architecture is still broken." Training the larger model long enough for a fair verdict on full MNIST would have cost something like 14.6 GPU-hours -- the 5M run's 46,900 steps at the 46M model's measured 1,124.4 ms/step train rate. Instead, the same image path was pointed at strictly easier data: synthetic disks produced solid but irregular blobs (0.000 mid-tone fraction, raw output std 0.593), a single MNIST class ("1") produced correctly-oriented but fragmented strokes, and full MNIST alone stayed speckle. That reprioritized the hypothesis from "the sampler is broken" to "the data is harder than the training budget," for roughly 35 minutes of compute. As with the D-dominance sweep, this is a prioritization result, not a causal proof — it makes one explanation more worth chasing first, not the only one left standing.
 
@@ -77,7 +80,7 @@ Strip the domains away and the same checklist-of-checklists is left:
 1. **Distrust the metric.** Know what the scalar compresses; pin the pipeline; use same-set identity and independent-split controls; sanity-check against literature without claiming comparability. ([FID]({% post_url 2026-06-22-how-to-actually-report-fid-checklist %}) / [mAP]({% post_url 2026-06-14-detector-evaluation-leakage-self-audit %}) versions.)
 2. **Distrust the split.** Split by the unit that leaks (clip, patient, scene), and verify disjointness by hash, not by name.
 3. **Distrust the explanation.** Pre-register a decision rule and use a cheap screen to reprioritize; change one variable and repeat seeds before making a causal rejection.
-4. **Lead with the uncontaminated number**, and label the rosier one with an asterisk.
+4. **Lead with the cleanest number**, and label the rosier one with an asterisk.
 
 None of this starts with a bigger GPU. It starts by treating the first number as provisional until its scope and failure modes have been tested.
 
