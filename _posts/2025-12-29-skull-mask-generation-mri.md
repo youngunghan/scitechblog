@@ -7,7 +7,7 @@ description: "A classical image processing baseline reached IoU 0.9795 on 5 MRI 
 author: seoultech
 image:
   path: assets/img/posts/skull-mask/cover.png
-  alt: MRI Skull Mask Generation Pipeline
+  alt: "Schematic drawing, not MRI data, of a head slice in four stages: input, Otsu threshold, largest inner bright component, and the mask after dilation and hole filling"
 math: true
 mermaid: true
 ---
@@ -388,6 +388,8 @@ The measured kernel time on the five provided slices was about **16.6 ms/image**
 The eight-process estimate assumes perfect scaling and ignores process startup, serialization, storage throughput, and output writes. At shape `(100000, 768, 624)`, the input alone is about **192 GB** as `float32`; the output is another **48 GB** as `uint8`. End-to-end throughput therefore needs a representative shard benchmark on the target storage before making a four-minute claim.
 
 ### Batch Processing Script
+
+The function that combines the steps above, `create_skull_mask`, is not included in this post, so this script shows the batch structure and does not run as printed.
 
 ```python
 import numpy as np
