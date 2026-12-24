@@ -18,6 +18,9 @@ Across this series, the first requirement was to fix the FID **feature definitio
 
 The lesson generalizes past that one bug: **FID is a single scalar with several silent knobs.** Reproducibility requires pinning all of them; comparability additionally requires a compatible implementation, preprocessing path, sample distribution, and sample count. This checklist also records missing provenance instead of retroactively inventing it.
 
+> **Update (2026-12).** clean-fid's Table 1 shows a resize shift of about 4.4, not ~4–7 (7.45 is a score after the shift), and the ~21 is for JPEG at quality 75. The code block now prints what the constructed metric object holds instead of a fixed string (run with torchmetrics 1.9.0). Commit ids were updated to the current public history.
+{: .prompt-info }
+
 ## What FID is, in one line
 
 FID is the Fréchet distance between two Gaussians fit to **Inception features** of real and generated images:
@@ -45,11 +48,11 @@ flowchart LR
    from torchmetrics.image.fid import FrechetInceptionDistance
 
    fid = FrechetInceptionDistance(feature=2048, normalize=False)  # 2048-d pool3, uint8 inputs
-   print("FID feature extractor: InceptionV3 pool3 / 2048-d")
+   print(type(fid.inception).__name__, fid.real_features_sum.shape)
    # end
    ```
 
-2. **Input pipeline — resize backend, format, range/dtype.** clean-fid (Parmar et al., CVPR 2022) quantifies the traps: PIL-bicubic vs OpenCV/PyTorch bilinear shifts FID by ~4–7; exporting samples as JPEG instead of PNG pushed real FFHQ FID to ~21. Match the resize for real and fake, never JPEG-round-trip generated images, and match range/dtype to the FID flag (uint8 `[0,255]` with `normalize=False`, *or* float `[0,1]` with `normalize=True` — not mixed). Details and numbers in the [first post]({% post_url 2026-06-18-troubleshooting-fid-wrong-feature-space %}).
+2. **Input pipeline — resize backend, format, range/dtype.** clean-fid (Parmar et al., CVPR 2022) quantifies the traps: in its Table 1 the reference is real images resized with PIL bicubic, and resizing the compared set with PyTorch bilinear (no antialiasing) instead shifts FID by about 4.4 (real FFHQ images 0 → 4.36, StyleGAN2 samples 2.98 → 7.45); exporting samples as JPEG (quality 75) instead of PNG pushed real FFHQ FID to ~21. Match the resize for real and fake, never JPEG-round-trip generated images, and match range/dtype to the FID flag (uint8 `[0,255]` with `normalize=False`, *or* float `[0,1]` with `normalize=True` — not mixed). Details and numbers in the [first post]({% post_url 2026-06-18-troubleshooting-fid-wrong-feature-space %}).
 
 3. **Sampling — same N, the right distribution, accumulate over the full set.** Generate fakes from the **real caption/label distribution** (one fake per real test item — e.g. one per test image, conditioned on that image's caption), not a single fixed prompt. Accumulate over the whole test set and `compute()` once — never average per-batch FIDs. Fix N and report it: FID is a *biased* estimator whose bias is model-dependent (Chong & Forsyth, CVPR 2020), so comparing models at different N can flip the ranking. Here N=510 is smaller than the 2048 feature dimension, so each empirical covariance has rank at most 509; close differences need repeated draws and a small-sample complement such as KID.
 
@@ -83,14 +86,14 @@ Put this next to any FID you publish. The example deliberately exposes the missi
 | training/data-split seed | 42 |
 | evaluation latent seed | **not recorded for historical JSON** |
 | checkpoint | `diffaug100`, `epoch_90` (raw local checkpoint, not promoted) |
-| evaluator source | result introduced at `f64515f`; audited branch `6fac9ec` |
+| evaluator source | result introduced at `3bbbb0b`; audited commit `e666baa` |
 | **historical FID estimate** | **118.5** |
 | control: same real tensors vs themselves | ≈ 0.0 (identity smoke only) |
 | control: independent real splits | not reported |
 
-Because the historical evaluation latent seed and distributable checkpoint are missing, this table documents a historical result rather than a fully re-derivable artifact. Branch `origin/fix/correctness-audit` at `6fac9ec` adds a run-level seed, but it does **not** reset or reuse noise per checkpoint: changing the epoch list changes later checkpoints' inputs. Fix that by resetting a dedicated generator per checkpoint or precomputing fixed latent tensors; then re-evaluate the old checkpoints.
+Because the historical evaluation latent seed and distributable checkpoint are missing, this table documents a historical result rather than a fully re-derivable artifact. The audited commit `e666baa` has a run-level seed, but it does **not** reset or reuse noise per checkpoint: changing the epoch list changes later checkpoints' inputs. Fix that by resetting a dedicated generator per checkpoint or precomputing fixed latent tensors; then re-evaluate the old checkpoints.
 
-> **Update (2026-07).** This is fixed and merged. That branch advanced (`c50baaa`, `1076caa`) and merged into `main` via PR #1 (`0548b72`); `main` is now at `2dee0b1`. `experiments/eval_curve.py` calls `seed_fix(seed)` *after loading each checkpoint* (not once before the loop), so a checkpoint's generated sample stream is invariant to which other epochs are in the same invocation; the module docstring now states the RNG "is reset after loading every checkpoint." The old checkpoints were re-evaluated under this fix (see `experiments/RESULTS.md`).
+> **Update (2026-07).** This is fixed and merged. The `fix/correctness-audit` branch advanced past that commit (`ad52fd9`, `9fae4d6`) and merged into `main` via PR #1 (`2ec07ed`). `experiments/eval_curve.py` calls `seed_fix(seed)` *after loading each checkpoint* (not once before the loop), so a checkpoint's generated sample stream is invariant to which other epochs are in the same invocation; the module docstring now states the RNG "is reset after loading every checkpoint." The July 10 audit spot-checked two of the old checkpoints, each alone with evaluation seed 42: baseline epoch 20 (about 164.3) and DiffAugment epoch 90 (about 117.5). The committed historical JSON files were not rewritten (see `experiments/RESULTS.md`).
 {: .prompt-info }
 
 Direct script calls also need `export PYTHONPATH="$(pwd)"`.
@@ -102,7 +105,7 @@ Pinning the knobs can make a run reproducible; it does not automatically make it
 ## The checklist
 
 ```text
-[ ] extractor = 2048-d pool3 (NOT logits) — print num_features
+[ ] extractor = 2048-d pool3 (NOT logits) — print extractor type and feature size
 [ ] real and fake resized the same way; don't pre-resize (library does 299 internally)
 [ ] PNG, not JPEG; range/dtype matches the FID flag (uint8+normalize=False OR float[0,1]+normalize=True)
 [ ] fakes from the real caption/label distribution, not one fixed prompt
