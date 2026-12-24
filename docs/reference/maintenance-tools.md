@@ -2,7 +2,7 @@
 
 > **범위:** 콘텐츠 감사, MathJax 설정, 썸네일·본문 그림 생성 도구. 사이트 실행은 [Quickstart](../tutorials/quickstart.md) 참고.
 > **대상:** 블로그 작성자 · 유지보수자.
-> **상태:** 구현 반영 — 기준일 2026-12-23.
+> **상태:** 구현 반영 — 기준일 2026-12-25.
 
 모든 명령은 저장소 루트에서 실행합니다. 루트 Python 도구와 `tools/`는 [_config.yml](../../_config.yml)의 `exclude`에 포함되어 배포되지 않습니다.
 
@@ -22,6 +22,9 @@
 | [badge-row.html](../../tools/figures/badge-row.html) | 파일 안의 인라인 SVG 배지 | Jekyll polishing 글 대표 이미지 `badges-fix.png` | Chrome 또는 Chromium (headless) |
 | [contamination_repetition.py](../../tools/figures/contamination_repetition.py) | 스크립트 안의 수치 | `assets/img/posts/paper-reviews/contamination-factor.png` | matplotlib, Pillow |
 | [dpm_beta_schedule.py](../../tools/figures/dpm_beta_schedule.py) | 스크립트 안의 수식 | Diffusion 2015 리뷰의 스케줄 비교 그림 겸 대표 이미지 `assets/img/posts/paper-reviews/dpm-beta-schedule.png` | matplotlib, NumPy, Pillow |
+| [unetpp_architecture.py](../../tools/figures/unetpp_architecture.py) | 스크립트 안의 노드·연결 정의 | UNet++ 리뷰의 구조 그림 겸 대표 이미지 `assets/img/posts/paper-reviews/unetpp-arch.png` | matplotlib, Pillow |
+| [eval_leakage_cover.py](../../tools/figures/eval_leakage_cover.py) | 스크립트 안의 수치 | 자가 감사 글의 대표 이미지 `assets/img/posts/eval-leakage/cover.png` | matplotlib, Pillow |
+| [skull_mask_cover.py](../../tools/figures/skull_mask_cover.py) | 스크립트 안의 도형과 문구 | 두개골 마스크 글의 대표 이미지 `assets/img/posts/skull-mask/cover.png` (도식) | matplotlib, Pillow |
 
 ## 2. MathJax 설정
 
@@ -55,6 +58,9 @@ python tools/thumbnails/generate_eval_thumbnails.py
 python tools/figures/matplotlib_string_axis.py
 python tools/figures/contamination_repetition.py
 python tools/figures/dpm_beta_schedule.py
+python tools/figures/unetpp_architecture.py
+python tools/figures/eval_leakage_cover.py
+python tools/figures/skull_mask_cover.py
 
 # PlantUML 1.2026.10, 내장 Smetana 레이아웃 (Graphviz 불필요)
 # jar는 https://github.com/plantuml/plantuml/releases/tag/v1.2026.10 에서 받아 저장소 밖에 둡니다(루트에 두면 사이트 빌드에 복사됩니다).
