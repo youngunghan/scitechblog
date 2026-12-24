@@ -1,5 +1,5 @@
 ---
-title: "Resolving Python Import Issues in a Frequency Analysis Project"
+title: "ModuleNotFoundError in a Python src Layout? Three Fixes Compared"
 date: 2024-11-15 00:00:00 +0900
 categories: [Python, Development]
 tags: [python, import, pythonpath, module, project-structure]
@@ -9,6 +9,9 @@ image:
   path: assets/img/posts/python-import/path_problem.png
   alt: Python Import Path Problem
 ---
+
+> **Update (2026-12).** Method 3 did not show the packaging file it depends on: with a bare `find_packages()` and no `package_dir`, the install succeeds and the same error remains. The relative import in the "Avoid" example had one dot too many. The closing list also said that this method matches production installation behavior; an editable install can differ from a regular one. The module search order and the point about the run directory were also too simple.
+{: .prompt-info }
 
 ## Project Structure
 
@@ -26,7 +29,7 @@ vision-ml-project/
 │       │   └── network.py
 │       └── train.py
 ├── tests/
-├── setup.py
+├── setup.py          # or pyproject.toml (one of the two is enough)
 └── README.md
 ```
 
@@ -48,10 +51,10 @@ ModuleNotFoundError: No module named 'vision_utils'
 
 ## Root Cause Analysis
 
-**Python's Module Search Behavior:**
-- Python first looks in the directory containing the executed script
-- Then searches through PYTHONPATH directories
-- Finally checks installed packages
+**Python's Module Search Behavior** (simplified, after the [Python tutorial](https://docs.python.org/3/tutorial/modules.html#the-module-search-path)):
+- After the built-in modules, Python looks in the directory containing the executed script
+- Then it searches the directories in `PYTHONPATH`
+- Finally it checks the default folders of the installation: the standard library and installed packages
 
 When running the script directly, Python cannot find the `vision_utils` package because the `src` directory is not in its search path.
 
@@ -72,6 +75,40 @@ python -m vision_utils.train --data-dir /path/to/dataset
 {: .prompt-warning }
 
 ### Method 3: Development Installation
+
+`pip install -e .` needs a packaging file in the project root. The two files below tell setuptools that the packages are under `src/`. For a new project, the [packaging guide](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/) uses `pyproject.toml`:
+
+```toml
+[build-system]
+requires = ["setuptools >= 64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vision-ml-project"
+version = "0.1.0"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+```
+
+With `setup.py`, the [setuptools equivalent](https://setuptools.pypa.io/en/latest/userguide/package_discovery.html) is:
+
+```python
+from setuptools import setup, find_packages
+
+setup(
+    name="vision-ml-project",
+    version="0.1.0",
+    package_dir={"": "src"},
+    packages=find_packages("src"),
+)
+```
+
+> A bare `find_packages()` searches the project root, not `src/`, so it finds no package here. Without the `package_dir` line, `pip install -e .` still finishes without an error, but the same `ModuleNotFoundError` stays. With that line but still a bare `find_packages()`, the editable install works, but after a normal `pip install .` the import fails.
+{: .prompt-warning }
+
+Both files were tested, one at a time, with Python 3.13, pip 26.3.1, and setuptools 84.2.1. Then install:
+
 ```bash
 # From project root
 pip install -e .
@@ -89,9 +126,11 @@ pip install -e .
    # Preferred
    from vision_utils.preprocessing import transforms
    
-   # Avoid
-   from ..preprocessing import transforms
+   # Avoid in train.py
+   from .preprocessing import transforms
    ```
+
+   The relative form works with `python -m vision_utils.train`, but running `train.py` directly as a script fails with `ImportError: attempted relative import with no known parent package`. For modules intended as the main module of an application, the [Python tutorial](https://docs.python.org/3/tutorial/modules.html#intra-package-references) says to always use absolute imports.
 
 3. **Development Setup**
    - Use virtual environments
@@ -101,7 +140,7 @@ pip install -e .
 ## Key Learnings
 
 1. **Understanding Python's import system is crucial**
-   - The directory from which you run a script matters
+   - How you start the code matters: `python file.py` puts the file's directory on the search path, `python -m` the current directory
    - PYTHONPATH affects module resolution
    - Package structure should be well-planned
 
@@ -131,10 +170,17 @@ pip install -e .
 python -m vision_utils.train
 ```
 
-Even cleaner: declare a `console_scripts` entry point in `setup.py` (e.g. `vision-train = vision_utils.train:main`), so after `pip install -e .` you can simply run `vision-train` directly from any directory.
+Even cleaner: declare a console script entry point. In `pyproject.toml`, add:
+
+```toml
+[project.scripts]
+vision-train = "vision_utils.train:main"
+```
+
+In `setup.py`, pass `entry_points={"console_scripts": ["vision-train = vision_utils.train:main"]}` to `setup()`. `train.py` needs a `main()` function. Run `pip install -e .` again, and you can run `vision-train` directly from any directory while the virtual environment is active.
 
 This method:
 -  Works from any directory
 -  Doesn't require environment variable manipulation
--  Matches production installation behavior
+-  Uses the project's packaging configuration during development
 -  Simplifies testing and development
