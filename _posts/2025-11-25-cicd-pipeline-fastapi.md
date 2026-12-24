@@ -14,8 +14,11 @@ image:
 
 This post documents my experience building an automated CI/CD pipeline for a FastAPI application. The goal was simple: push code to GitHub, and it automatically deploys to AWS EC2. What seemed straightforward turned into a multi-hour debugging session that taught me valuable lessons about Docker, async/sync database drivers, and SSH authentication.
 
-> **Historical scope (2025-11-25):** The examples below reconstruct the first working deployment, where MySQL ran in the same Compose project and the app was exposed on port 8000. Wapang later moved to an external MySQL RDS database and an nginx/certbot HTTPS stack on ports 80/443. Treat this post as a troubleshooting record; continue with [the HTTPS deployment post]({% post_url 2025-12-02-secure-https-cicd-fastapi %}) for the later topology.
+> **Historical scope (2025-11-25):** The examples below reconstruct the first working deployment, where MySQL ran in the same Compose project and the app was exposed on port 8000. Wapang (the seminar project this pipeline deploys) later moved to an external MySQL RDS database and an nginx/certbot HTTPS stack on ports 80/443. Treat this post as a troubleshooting record; continue with [the HTTPS deployment post]({% post_url 2025-12-02-secure-https-cicd-fastapi %}) for the later topology.
 {: .prompt-warning }
+
+> **Update (2026-12).** The workflow examples did not check the server's host key; they now pass `fingerprint`. The database health check could pass while MySQL was still on its temporary first-start server; it now needs TCP. The `mysql` image and the actions are updated; the commit-SHA tag is no longer called immutable, and the pruning note now says dangling images, not dangling layers.
+{: .prompt-info }
 
 ## Architecture Overview
 
@@ -45,7 +48,7 @@ The application uses two containers orchestrated by Docker Compose:
 ```yaml
 services:
   db:
-    image: mysql:8.0
+    image: mysql:8.4
     container_name: app_db
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD is required}
@@ -55,9 +58,10 @@ services:
     volumes:
       - db_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
       timeout: 20s
       retries: 10
+      start_period: 30s   # failures ignored until first success or end of start period
 
   app:
     image: ${APP_IMAGE:-your-dockerhub-user/myapp:latest}
@@ -82,7 +86,9 @@ volumes:
   db_data:
 ```
 
-**Key Design Choice:** The `depends_on` with `service_healthy` ensures the database is fully ready before the application starts. This prevents connection errors during startup.
+The `mysql:8.4` tag here is meant for a new volume. If `db_data` was created by MySQL 8.0, [back it up](https://dev.mysql.com/doc/refman/8.4/en/upgrade-before-you-begin.html) and read MySQL's [upgrade paths](https://dev.mysql.com/doc/refman/8.4/en/upgrade-paths.html) before you change the tag.
+
+**Key Design Choice:** With `depends_on` and `service_healthy`, Compose waits until the database health check passes before it starts the application. The check pings `127.0.0.1` so that it needs TCP. On first start, the MySQL image runs a [temporary server without networking](https://github.com/docker-library/mysql/blob/4fc9c40422deb8748321f1a84ed1482881e681f6/8.4/docker-entrypoint.sh#L122-L129), and a ping to `localhost` [uses the Unix socket](https://dev.mysql.com/doc/refman/8.4/en/connecting.html). The check needs no password, because `mysqladmin ping` [also succeeds when access is denied](https://dev.mysql.com/doc/refman/8.4/en/mysqladmin.html).
 
 The `/docs` probe is suitable only if Swagger UI remains enabled. A production application should expose a lightweight readiness endpoint and point both the container health check and deployment verification at that endpoint.
 
@@ -108,10 +114,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       
       - name: Login to Docker Hub
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
@@ -128,13 +134,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Deploy to EC2
-        uses: appleboy/ssh-action@v1.0.3
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
           IMAGE_TAG: ${{ github.sha }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
+          fingerprint: ${{ secrets.EC2_HOST_FINGERPRINT }}
           envs: IMAGE,IMAGE_TAG
           script: |
             set -eu
@@ -150,7 +157,17 @@ jobs:
 ```
 {% endraw %}
 
-The workflow uses an immutable commit-SHA tag, explicitly forwards `IMAGE` and `IMAGE_TAG` through `ssh-action`'s `envs` input, and stops on the first failed command. Compose-time database values remain in the pre-provisioned `.env.compose`; app runtime values remain in `.env.prod`. `docker compose up --wait` and the HTTP probe prevent a merely-started but unhealthy container from being reported as a successful deployment. It does not implement automatic rollback; keep a known-good tag and add a rollback step before using this as a production template.
+These versions were checked in December 2026. The 2025 deployment used `mysql:8.0`, `actions/checkout@v4`, `docker/login-action@v3` and `appleboy/ssh-action@v1.0.3`. Each action is now [pinned to a full commit ID](https://docs.github.com/en/actions/reference/security/secure-use), with its version in the comment. The `ssh-action` pin does not cover the `drone-ssh` binary that the action downloads from a GitHub release when the job runs ([version 1.8.2 at that commit](https://github.com/appleboy/ssh-action/blob/0ff4204d59e8e51228ff73bce53f80d53301dee2/entrypoint.sh#L9)).
+
+Set `fingerprint`: without it, the action [accepts any host key](https://github.com/appleboy/easyssh-proxy/blob/v1.5.0/easyssh.go#L178-L186). The check is also off, silently, when the `EC2_HOST_FINGERPRINT` secret is missing: GitHub [returns an empty string for an unset secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets), and an empty fingerprint means no check. Read the value on the server:
+
+```bash
+ssh-keygen -l -f /etc/ssh/ssh_host_ecdsa_key.pub | cut -d ' ' -f2
+```
+
+This command is correct when sshd offers no host certificate and the key in this file is the only ECDSA host key it offers: among plain ECDSA, RSA and Ed25519 keys, the SSH client in these versions [prefers them in that order](https://github.com/golang/crypto/blob/v0.45.0/ssh/common.go#L179-L196). Without a host certificate, use the `rsa` file when sshd offers no ECDSA key, and the `ed25519` file only when it offers neither. To see what sshd offers, run `ssh-keyscan localhost` (plain keys, one line per type, even when there are two ECDSA keys) and `ssh-keyscan -c localhost` (host certificates) on the server. Both also print comment lines that start with `#`.
+
+The workflow uses a commit-SHA tag, explicitly forwards `IMAGE` and `IMAGE_TAG` through `ssh-action`'s `envs` input, and stops on the first failed command. Compose-time database values remain in the pre-provisioned `.env.compose`; app runtime values remain in `.env.prod`. `docker compose up --wait` and the HTTP probe prevent a merely-started but unhealthy container from being reported as a successful deployment. It does not implement automatic rollback; keep a known-good tag and add a rollback step before using this as a production template.
 
 The remote `docker pull` also assumes that the image is public or that EC2 already has a scoped registry credential. Logging in on the GitHub-hosted build runner does not authenticate the separate EC2 Docker daemon.
 
@@ -169,7 +186,7 @@ My initial `docker-compose.yaml` only defined the application service. I assumed
 
 ### Solution
 Added MySQL service to `docker-compose.yaml` with:
-- Proper health check to ensure database readiness
+- A health check that passes once the database server answers over TCP
 - Named volumes for data persistence
 - `depends_on` with health check condition
 
@@ -314,7 +331,7 @@ For this small deployment I deliberately kept privileged Docker commands behind 
 {% raw %}
 ```yaml
 - name: Deploy to EC2
-  uses: appleboy/ssh-action@v1.0.3
+  uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
   env:
     IMAGE: ${{ secrets.DOCKER_HUB_USERNAME }}/myapp
     IMAGE_TAG: ${{ github.sha }}
@@ -322,6 +339,7 @@ For this small deployment I deliberately kept privileged Docker commands behind 
     host: ${{ secrets.EC2_HOST }}
     username: ${{ secrets.EC2_USER }}
     key: ${{ secrets.EC2_SSH_KEY }}
+    fingerprint: ${{ secrets.EC2_HOST_FINGERPRINT }}
     envs: IMAGE,IMAGE_TAG
     script: |
       set -eu
@@ -357,7 +375,7 @@ The application is now accessible at the deployed endpoint, with Swagger UI show
 
 1. **Secrets Management:** Keep secret values out of the repository and logs; GitHub Secrets injects them but does not prevent a script from printing them
 2. **Environment Separation:** Compose-only database bootstrap values live in `.env.compose`; application runtime values live in `.env.prod`, both server-side with restrictive permissions
-3. **SSH Key Security:** Use a dedicated, rotatable deployment key; keep its private half only in GitHub Secrets
+3. **SSH Key Security:** Use a dedicated, rotatable deployment key; keep its private half only in GitHub Secrets, and set the host `fingerprint` so that the action checks which server receives the connection
 4. **Network Rules:** The initial direct deployment needed application port 8000, ideally restricted to trusted sources. The current HTTPS topology exposes 80/443 through nginx, restricts SSH, and allows RDS port 3306 only from the application security group—never from the public internet
 
 ## Key Takeaways
@@ -372,8 +390,8 @@ The application is now accessible at the deployed endpoint, with Swagger UI show
 
 A few properties of the corrected example are deliberate:
 
-- **Immutable tags:** The build pushes the commit SHA as well as `latest`, and deployment pulls the SHA. Record the last known-good tag for rollback.
-- **Conservative pruning:** `docker image prune -f` removes dangling layers only. The more aggressive `-af` can delete an unused rollback image.
+- **Commit-SHA tags:** The build pushes the commit SHA as well as `latest`, and deployment pulls the SHA. Record the last known-good tag for rollback.
+- **Conservative pruning:** `docker image prune -f` removes only dangling images, which have no tag. The more aggressive `-af` can delete an unused rollback image.
 - **No blanket `compose down`:** `docker compose up` converges the project without first stopping the database. On a stack with an external RDS database, there is no DB container to manage at all.
 - **Failure propagation:** `set -eu`, `docker compose up --wait`, and the HTTP probe make command, health, and reachability failures fail the Actions step.
 - **Remaining gap:** A failed rollout still needs an explicit rollback command and alerting; health checking alone does not restore the old container.
