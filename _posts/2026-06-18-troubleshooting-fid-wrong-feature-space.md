@@ -62,7 +62,7 @@ The kicker: the pytorch-ignite GAN-evaluation tutorial the notebook was based on
 
 ## Proof: Same Model, Two Scales (and No Conversion)
 
-To show this is the metric and not the model, I took our shipped best checkpoint, generated one fake **per test image**, conditioned on that image's first stored caption embedding (510 test images, 510 fakes — the dataset stores up to ten captions per image and this demo uses only the first), and scored the *same* fakes and reals two ways — ignite's default and the standard 2048-d FID:
+To show this is the metric and not the model, I took our shipped best checkpoint, generated one fake **per test image**, conditioned on that image's first stored caption embedding (510 test images, 510 fakes — the dataset stores up to ten captions per image and this demo uses only the first), and scored the *same* fakes and reals two ways — ignite's default and the standard 2048-d FID ([the script](https://github.com/youngunghan/MS-CLIP-GAN-Multi-Stage-Text-to-Image-Generation-with-CLIP-Guided-Synthesis/blob/e666baa/experiments/fid_feature_space_demo.py)):
 
 | Inputs | ignite default (1000-d logits) | standard (2048-d pool3) |
 |--------|:---:|:---:|
@@ -117,7 +117,7 @@ Holding the extractor, resize path, format, and N constant makes comparisons bet
 
 On this historical draw it returned **164.9** — a high canonical-extractor estimate, not the uniquely "real" FID of the model. It is useful for checkpoint selection only when N, captions, evaluator code, preprocessing, checkpoint, and latent seeds are held fixed; repeated sampling seeds or KID should accompany close comparisons.
 
-The audited source is commit `6fac9ec`. **Update (2026-07).** At the time of writing, `6fac9ec` was the head of the pushed branch `fix/correctness-audit`; that branch has since advanced (`c50baaa`, `1076caa`) and merged into `main` via PR #1 (`0548b72`); `main` has since advanced further to `2dee0b1` via a later, separate PR, so `main` no longer matches this snapshot — check out `6fac9ec` by SHA, not by branch name, to reproduce it. Scripts in that repository import project-root modules, so direct invocations need `export PYTHONPATH="$(pwd)"`. The feature-space demo itself still needs an explicit latent seed before its exact generated sample set can be reproduced.
+The audited source is commit `e666baa` (commit ids were updated in December 2026 to the current public history). **Update (2026-07).** At the time of writing, `e666baa` was the head of the pushed branch `fix/correctness-audit`; that branch has since advanced (`ad52fd9`, `9fae4d6`) and merged into `main` via PR #1 (`2ec07ed`); a later, separate PR (#2, merged 2026-07-14 as `e5b5bd3`) moved `main` further, so `main` no longer matches this snapshot — check out `e666baa` by SHA, not by branch name, to reproduce it. Scripts in that repository import project-root modules, so direct invocations need `export PYTHONPATH="$(pwd)"`. The feature-space demo itself still needs an explicit latent seed before its exact generated sample set can be reproduced.
 
 **Lesson:** the metric object's defaults are part of the metric. If you didn't choose the feature extractor, you don't know what you measured.
 
@@ -139,7 +139,7 @@ For a non-ImageNet domain like faces, that is another caveat on our number: 164.
 
 ## Resources
 
-- **Source snapshot** — [audited `fix/correctness-audit` commit `6fac9ec`](https://github.com/youngunghan/MS-CLIP-GAN-Multi-Stage-Text-to-Image-Generation-with-CLIP-Guided-Synthesis/tree/6fac9ec)
+- **Source snapshot** — [audited `fix/correctness-audit` commit `e666baa`](https://github.com/youngunghan/MS-CLIP-GAN-Multi-Stage-Text-to-Image-Generation-with-CLIP-Guided-Synthesis/tree/e666baa)
 - **FID** — Heusel et al., *GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium*, NeurIPS 2017 ([arXiv:1706.08500](https://arxiv.org/abs/1706.08500))
 - **torchmetrics** — [`FrechetInceptionDistance`](https://lightning.ai/docs/torchmetrics/stable/image/frechet_inception_distance.html) (2048-d pool3 by default)
 - **pytorch-ignite** — [`FID` metric](https://pytorch.org/ignite/generated/ignite.metrics.FID.html) and the GAN-evaluation tutorial that builds the custom 2048-d extractor
