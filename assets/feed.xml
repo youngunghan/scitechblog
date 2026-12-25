@@ -26,6 +26,29 @@ permalink: /feed.xml
   {% assign post_absolute_url = post.url | absolute_url %}
   {% assign author_id = post.author | default: site.social.name %}
   {% assign post_author = site.data.authors[author_id] %}
+  {% capture summary %}{% include post-summary.html max_length=400 %}{% endcapture %}
+  {%- assign feed_abs_root = site.url | append: site.baseurl | append: '/' -%}
+  {%- assign feed_sb_src_dq = 'src="' | append: site.baseurl | append: '/' -%}
+  {%- assign feed_sb_src_sq = "src='" | append: site.baseurl | append: '/' -%}
+  {%- assign feed_sb_href_dq = 'href="' | append: site.baseurl | append: '/' -%}
+  {%- assign feed_sb_href_sq = "href='" | append: site.baseurl | append: '/' -%}
+  {%- assign feed_content = post.content
+    | replace: 'src="//', 'src="__PR__/'
+    | replace: "src='//", "src='__PR__/"
+    | replace: 'href="//', 'href="__PR__/'
+    | replace: "href='//", "href='__PR__/"
+    | replace: feed_sb_src_dq, 'src="__SB__/'
+    | replace: feed_sb_src_sq, "src='__SB__/"
+    | replace: feed_sb_href_dq, 'href="__SB__/'
+    | replace: feed_sb_href_sq, "href='__SB__/"
+    | replace: 'src="/', 'src="__ROOT__/'
+    | replace: "src='/", "src='__ROOT__/"
+    | replace: 'href="/', 'href="__ROOT__/'
+    | replace: "href='/", "href='__ROOT__/"
+    | replace: '__ROOT__/', feed_abs_root
+    | replace: '__SB__/', feed_abs_root
+    | replace: '__PR__/', '//'
+  -%}
   <entry>
     <title>{{ post.title | xml_escape }}</title>
     <link href="{{ post_absolute_url }}" rel="alternate" type="text/html" title="{{ post.title | xml_escape }}" />
@@ -36,7 +59,7 @@ permalink: /feed.xml
     <updated>{{ post.date | date_to_xmlschema }}</updated>
   {% endif %}
     <id>{{ post_absolute_url }}</id>
-    <content type="html">{{ post.content | xml_escape }}</content>
+    <content type="html">{{ feed_content | xml_escape }}</content>
     <author>
       <name>{{ post_author.name | default: author_id | xml_escape }}</name>
     </author>
@@ -47,7 +70,6 @@ permalink: /feed.xml
     {% endfor %}
   {% endif %}
 
-  {% capture summary %}{% include post-summary.html max_length=400 %}{% endcapture %}
   <summary>{{ summary | strip | xml_escape }}</summary>
 
   </entry>
