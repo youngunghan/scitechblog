@@ -13,7 +13,7 @@ mermaid: true
 
 ## Introduction
 
-While writing test documentation, I kept switching between Communication and Sequence diagrams without a clear reason. One reviewer asked: "Why did you use a sequence diagram here but a communication diagram there?" I didn't have a good answer. After researching the UML spec and experimenting with both, I finally understood when to use each.
+While writing test documentation, I kept switching between Communication and Sequence diagrams without a clear reason. One reviewer asked: "Why did you use a sequence diagram here but a communication diagram there?" I didn't have a good answer. After researching the [UML spec](https://www.omg.org/spec/UML/2.5.1/PDF) and experimenting with both, I finally understood when to use each.
 
 > The comparison table and example below are also reused in [API Test Scenario Documentation Best Practices]({% post_url 2025-12-24-test-scenario-documentation-best-practices %}).
 
@@ -196,7 +196,7 @@ sequenceDiagram
 
 ---
 
-## Summary
+## Quick Reference
 
 | Situation | Use |
 |-----------|-----|
@@ -208,3 +208,18 @@ sequenceDiagram
 | API interaction trace | Sequence |
 
 **Rule of thumb**: Start with Communication for the overview, add Sequence for important details.
+
+---
+
+## Conclusion
+
+**Key Takeaways:**
+
+1. Use a communication diagram to answer "which components interact?" and a sequence diagram to answer "what happens first, second, third?".
+2. A communication diagram states message order with explicit numbers; a sequence diagram shows it from top to bottom and supports `loop` and `alt` natively.
+3. Mermaid has no native communication diagram; draw one with `flowchart LR` and numbered labels.
+
+## Resources
+
+- **UML**: [UML 2.5.1 specification](https://www.omg.org/spec/UML/2.5.1/PDF), clauses 17.8 (Sequence Diagrams) and 17.9 (Communication Diagrams)
+- **Mermaid**: [flowchart syntax](https://mermaid.js.org/syntax/flowchart.html), [sequence diagram syntax](https://mermaid.js.org/syntax/sequenceDiagram.html)
