@@ -10,6 +10,7 @@ image:
   alt: RTMDet COCO box AP versus model size (tiny to extra-large), with inference latency annotated
 math: true
 mermaid: true
+cite: true
 ---
 
 > **Note**: This is a review of **"RTMDet: An Empirical Study of Designing Real-Time Object Detectors"** (Lyu et al., 2022; [arXiv:2212.07784](https://arxiv.org/abs/2212.07784), [doi:10.48550/arXiv.2212.07784](https://doi.org/10.48550/arXiv.2212.07784)). Official code and models: [OpenMMLab MMDetection](https://github.com/open-mmlab/mmdetection/tree/3.x/configs/rtmdet).

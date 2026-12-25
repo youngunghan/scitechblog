@@ -9,6 +9,8 @@ image:
   path: assets/img/posts/eval-leakage/cover.png
   alt: "Reported vs honest: what the evaluation self-audit changed"
 mermaid: true
+pin: true
+cite: true
 ---
 
 ## Introduction

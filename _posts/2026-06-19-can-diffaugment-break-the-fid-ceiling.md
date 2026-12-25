@@ -9,6 +9,7 @@ image:
   path: assets/img/posts/diffaug-ceiling/baseline-vs-diffaugment.png
   alt: "N=510 FID estimate vs epoch: baseline degrades after epoch 20 while DiffAugment reaches 118.5 at epoch 90"
 mermaid: true
+cite: true
 ---
 
 ## Introduction

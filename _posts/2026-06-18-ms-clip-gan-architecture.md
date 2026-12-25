@@ -9,6 +9,7 @@ image:
   path: assets/img/posts/ms-clip-gan-architecture/architecture-overview.png
   alt: "MS-CLIP-GAN architecture diagram showing CLIP text conditioning, three generator stages, and stage-wise discriminators"
 mermaid: true
+cite: true
 ---
 
 ## Introduction

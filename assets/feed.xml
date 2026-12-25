@@ -1,11 +1,11 @@
 ---
-layout: compress
+layout: null
 permalink: /feed.xml
 # Atom Feed, reference: https://validator.w3.org/feed/docs/atom.html
 ---
 
 {% capture source %}
-<feed xmlns="http://www.w3.org/2005/Atom">
+<feed xmlns="http://www.w3.org/2005/Atom" xml:base="{{ '/' | absolute_url }}">
   <id>{{ "/" | absolute_url }}</id>
   <title>{{ site.title | xml_escape }}</title>
   <subtitle>{{ site.description | xml_escape }}</subtitle>
@@ -22,7 +22,7 @@ permalink: /feed.xml
   <icon>{{ site.baseurl }}/assets/img/favicons/favicon.ico</icon>
   <logo>{{ site.baseurl }}/assets/img/favicons/favicon-96x96.png</logo>
 
-{% for post in site.posts limit: 5 %}
+{% for post in site.posts limit: 20 %}
   {% assign post_absolute_url = post.url | absolute_url %}
   {% assign author_id = post.author | default: site.social.name %}
   {% assign post_author = site.data.authors[author_id] %}
@@ -36,7 +36,7 @@ permalink: /feed.xml
     <updated>{{ post.date | date_to_xmlschema }}</updated>
   {% endif %}
     <id>{{ post_absolute_url }}</id>
-    <content type="text/html" src="{{ post_absolute_url }}" />
+    <content type="html">{{ post.content | xml_escape }}</content>
     <author>
       <name>{{ post_author.name | default: author_id | xml_escape }}</name>
     </author>

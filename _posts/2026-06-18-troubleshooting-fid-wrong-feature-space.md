@@ -10,6 +10,7 @@ image:
   alt: "The same model and images scored by two FID feature spaces: ignite's 1000-d default versus the standard 2048-d pool3"
 math: true
 mermaid: true
+cite: true
 ---
 
 ## Introduction

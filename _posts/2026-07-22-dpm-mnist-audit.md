@@ -10,6 +10,8 @@ image:
   alt: "Three side-by-side grids of unconditional full-MNIST samples at epoch 8, 40, and 100 -- all speckle, with no visible trend toward digits as training progresses"
 math: true
 mermaid: true
+pin: true
+cite: true
 ---
 
 ## Introduction

@@ -1,0 +1,25 @@
+{% if page.cite %}
+  {%- assign cite_author_id = page.author | default: '' -%}
+  {%- assign cite_author_name = site.data.authors[cite_author_id].name | default: site.social.name -%}
+  {%- if cite_author_name == 'Youngung Han' -%}
+    {%- assign cite_bib_author = 'Han, Youngung' -%}
+  {%- else -%}
+    {%- assign cite_bib_author = cite_author_name -%}
+  {%- endif -%}
+  {%- capture cite_year -%}{{ page.date | date: '%Y' }}{%- endcapture -%}
+  {%- assign cite_key = 'han' | append: cite_year | append: '-' | append: page.slug -%}
+  {%- assign cite_title = page.title | replace: '%', '\%' | replace: '&', '\&' | replace: '_', '\_' | replace: '#', '\#' | replace: '$', '\$' -%}
+  {%- assign lb = '{' -%}
+  {%- assign rb = '}' -%}
+  <section class="post-citation mt-4 mb-2" aria-label="BibTeX citation">
+    <p class="small fw-semibold mb-2">Cite this post (BibTeX)</p>
+    <pre class="p-3 rounded border mb-0"><code class="language-bibtex user-select-all">@misc{{ lb }}{{ cite_key }},
+  author       = {{ lb }}{{ cite_bib_author | xml_escape }}{{ rb }},
+  title        = {{ lb }}{{ lb }}{{ cite_title | xml_escape }}{{ rb }}{{ rb }},
+  howpublished = {{ lb }}{{ site.title | xml_escape }} Blog{{ rb }},
+  year         = {{ lb }}{{ cite_year }}{{ rb }},
+  month        = {{ lb }}{{ page.date | date: '%b' }}{{ rb }},
+  url          = {{ lb }}{{ page.url | absolute_url }}{{ rb }}
+{{ rb }}</code></pre>
+  </section>
+{% endif %}

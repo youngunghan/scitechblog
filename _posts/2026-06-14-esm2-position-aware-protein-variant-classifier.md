@@ -10,6 +10,7 @@ image:
   alt: Protein Structure with Highlighted Mutation Analysis
 math: true
 mermaid: true
+cite: true
 ---
 
 > **Update (2026-12).** The cache table used to list elapsed times too, but its runs differed in seed, pooling and number of epochs, so those times did not show the effect of the cache fix.

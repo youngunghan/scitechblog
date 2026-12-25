@@ -9,6 +9,8 @@ image:
   path: assets/img/posts/numbers-eat-pipelines/cover.png
   alt: "Three domains, one lesson: a GAN's FID, a detector's mAP, and a diffusion model's validation loss all depend on the pipeline behind the number"
 mermaid: true
+pin: true
+cite: true
 ---
 
 ## Introduction

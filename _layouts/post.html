@@ -152,6 +152,10 @@ script_includes:
       </div>
     {% endif %}
 
+    {% if page.cite %}
+      {% include post-citation.html %}
+    {% endif %}
+
     <div
       class="
         post-tail-bottom

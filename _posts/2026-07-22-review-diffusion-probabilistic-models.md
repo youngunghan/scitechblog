@@ -10,6 +10,8 @@ image:
   alt: Two line charts side by side, showing the noise schedule beta_t of the 2015 paper's stated formula, of its released code's baseline and of DDPM's linear schedule, and the signal retained, sqrt(alpha_bar_t), on a log scale, with the stated formula's final zero shown as a cross at the bottom edge
 math: true
 mermaid: true
+pin: true
+cite: true
 ---
 
 > **Note**: This is a review of **"Deep Unsupervised Learning using Nonequilibrium Thermodynamics"** (Sohl-Dickstein, Weiss, Maheswaranathan & Ganguli; ICML 2015, PMLR v37 pp. 2256-2265; [arXiv:1503.03585](https://arxiv.org/abs/1503.03585), [doi:10.48550/arXiv.1503.03585](https://doi.org/10.48550/arXiv.1503.03585)).

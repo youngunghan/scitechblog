@@ -10,6 +10,7 @@ image:
   alt: Detection mAP and false-positive count across training epochs
 math: true
 mermaid: true
+cite: true
 ---
 
 ## Introduction

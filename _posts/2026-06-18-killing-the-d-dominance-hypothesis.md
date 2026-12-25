@@ -9,6 +9,7 @@ image:
   path: assets/img/posts/gan-d-dominance/compare_fid.png
   alt: "Standard FID versus epoch for the baseline and three intervention runs; every curve oscillates and none drops meaningfully below ~160"
 mermaid: true
+cite: true
 ---
 
 ## Introduction

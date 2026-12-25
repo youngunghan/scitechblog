@@ -10,6 +10,7 @@ image:
   alt: "FID measurement pipeline with the four things that silently move the number: extractor, input pipeline, sampling, controls"
 math: true
 mermaid: true
+cite: true
 ---
 
 ## Introduction
