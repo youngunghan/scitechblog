@@ -25,6 +25,7 @@
 | [unetpp_architecture.py](../../tools/figures/unetpp_architecture.py) | 스크립트 안의 노드·연결 정의 | UNet++ 리뷰의 구조 그림 겸 대표 이미지 `assets/img/posts/paper-reviews/unetpp-arch.png` | matplotlib, Pillow |
 | [eval_leakage_cover.py](../../tools/figures/eval_leakage_cover.py) | 스크립트 안의 수치 | 자가 감사 글의 대표 이미지 `assets/img/posts/eval-leakage/cover.png` | matplotlib, Pillow |
 | [skull_mask_cover.py](../../tools/figures/skull_mask_cover.py) | 스크립트 안의 도형과 문구 | 두개골 마스크 글의 대표 이미지 `assets/img/posts/skull-mask/cover.png` (도식) | matplotlib, Pillow |
+| [hd95_libraries.py](../../tools/figures/hd95_libraries.py) | 스크립트 안의 합성 마스크와 수치 | HD95 라이브러리 비교 글의 대표 이미지와 본문 그림 `assets/img/posts/hd95-medpy-monai/cover.png`, `hd95-vs-blob-size.png` | matplotlib, NumPy, Pillow, SciPy |
 
 ## 2. MathJax 설정
 
@@ -61,6 +62,7 @@ python tools/figures/dpm_beta_schedule.py
 python tools/figures/unetpp_architecture.py
 python tools/figures/eval_leakage_cover.py
 python tools/figures/skull_mask_cover.py
+python tools/figures/hd95_libraries.py
 
 # PlantUML 1.2026.10, 내장 Smetana 레이아웃 (Graphviz 불필요)
 # jar는 https://github.com/plantuml/plantuml/releases/tag/v1.2026.10 에서 받아 저장소 밖에 둡니다(루트에 두면 사이트 빌드에 복사됩니다).
@@ -79,7 +81,7 @@ PlantUML 그림의 글자 폭과 배지 캡처의 글꼴은 설치된 글꼴에 
 ## 5. Python 의존성
 
 ```bash
-python -m pip install matplotlib pandas pillow pyyaml
+python -m pip install matplotlib pandas pillow pyyaml scipy
 ```
 
 별도 Python lockfile은 없습니다. 재현 가능한 자동화에 편입할 때는 requirements 또는 `pyproject.toml` 도입이 필요합니다. 상태: 미구현(목표).
