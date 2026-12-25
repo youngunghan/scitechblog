@@ -23,11 +23,11 @@ I spent 2 hours debugging a Mermaid diagram that worked perfectly in VS Code's p
 
 ---
 
-## The Two Common Traps
+## The Two Common Problems
 
 Before diving into details, here are the two causes behind the export failures in this post:
 
-| Trap | Problem | Solution |
+| Cause | Effect | Solution |
 |------|---------|----------|
 | **Angle Brackets** | `<row>` is read as a tag | `#lt;row#gt;` or no brackets |
 | **Real HTML Tags** | `<div>` fails; `<br>`, `<meta>` can lose text | `#lt;div#gt;` or rename |
@@ -40,7 +40,25 @@ Extension releases 2.0.0 (April 2026), 2.1.0 (May 2026), and 2.2.0 (July 2026) s
 
 ---
 
-## Trap #1: Angle Brackets = HTML?
+## Problem 1: Angle Brackets in a Label Cause a Syntax Error
+
+### Symptom
+
+- **Expected:** the exported PDF shows the diagram.
+- **Actual:** the diagram shows an error instead.
+- **Reproduction:** put a label such as `200(rows=<row>)` in a flowchart and render it in the export page described above.
+- **Environment:** the export page of Markdown PDF 2.2.0 and 1.5.0, rebuilt and rendered in headless Chrome 155 on Linux, with Mermaid 11.12.2 and 13.0.0.
+
+With Mermaid 11.12.2, the page shows this error:
+
+```text
+Syntax error in text
+mermaid version 11.12.2
+```
+
+Mermaid 13.0.0 adds the parser's message, which starts with `Error at line 3, column 1` here.
+
+### Root Cause
 
 The PDF exporter uses Puppeteer (headless Chrome). Before Chrome renders anything, the extension builds an HTML page, and your diagram source goes into it [as it is](https://github.com/yzane/vscode-markdown-pdf/blob/2.2.0/src/utils.ts#L429-L434):
 
@@ -50,9 +68,9 @@ The PDF exporter uses Puppeteer (headless Chrome). Before Chrome renders anythin
 </div>
 ```
 
-The browser parses this page first. It reads `<row>` as the start of an unknown element and closes that element where the `div` ends. Mermaid then reads the `div` contents back as HTML, gets a stray `</row>` as an extra last line, and reports a syntax error.
+The browser parses this page first. It reads `<row>` as the start of an unknown element and closes that element where the `div` ends. Mermaid then reads the `div` contents back as HTML, gets a stray `</row>` as an extra last line (line 3 here), and reports a syntax error.
 
-### Which Brackets Fail?
+### Analysis: Which Brackets Fail?
 
 A `<` followed by an ASCII letter starts a tag.
 
@@ -64,7 +82,7 @@ A `<` followed by an ASCII letter starts a tag.
 | `<1개>` | Shown as written | Shown as written | A digit: text |
 | `<해당row>` | Shown as written | Shown as written | Korean first: text |
 
-### Fix: Use Entity Codes or Drop the Brackets
+### Solution: Use Entity Codes or Drop the Brackets
 
 Mermaid has its own [entity codes](https://mermaid.js.org/syntax/flowchart.html#entity-codes-to-escape-characters): `#lt;` for `<` and `#gt;` for `>`. The browser sees no tag, and Mermaid turns the codes back into brackets. Quoting and HTML entities look like fixes too, but they are not reliable:
 
@@ -78,10 +96,10 @@ Mermaid has its own [entity codes](https://mermaid.js.org/syntax/flowchart.html#
 The quotes are Mermaid syntax, and the HTML parser runs before Mermaid, so they cannot protect the brackets.
 
 ```markdown
-Before (syntax error, even though the label is quoted):
+<!-- Before (syntax error, even though the label is quoted) -->
 A -.->|"200(rows=<row>)"| T
 
-After (works in both versions):
+<!-- After (works in both versions) -->
 A -.->|"200(rows=#lt;row#gt;)"| T
 ```
 
@@ -91,11 +109,33 @@ As a secondary quick hack, a Korean character right after `<` also keeps the tex
 A -.->|"200(rows=<해당row>)"| T
 ```
 
+**Lesson:** The browser reads the diagram source before Mermaid does, so write `#lt;` and `#gt;` or drop the brackets; quotes do not protect them.
+
 ---
 
-## Trap #2: Real HTML Tag Names
+## Problem 2: A Real HTML Tag Name Breaks the Diagram or Loses Text
 
-A placeholder that happens to be a real HTML tag name is read as that tag, and what you see depends on the tag. A made-up name such as `<meta-value>` is a tag to the parser too:
+### Symptom
+
+- **Expected:** a placeholder such as `<div>` shows in the label as written.
+- **Actual:** depending on the tag, the diagram shows a syntax error (`<div>`), the label breaks into a new line (`<br>`), or text is lost (`<meta>` with Mermaid 11.12.2).
+- **Reproduction:** put such a tag name in a flowchart label and render it in the same export page.
+- **Environment:** the same as in Problem 1.
+
+With `<div>` and Mermaid 11.12.2, the page shows this error:
+
+```text
+Syntax error in text
+mermaid version 11.12.2
+```
+
+Mermaid 13.0.0 adds `No diagram type detected` and more.
+
+### Root Cause
+
+A placeholder that happens to be a real HTML tag name is read as that tag, and what you see depends on the tag. `<span>` fails the way `<row>` does in Problem 1, and so does a made-up name such as `<meta-value>`, which is a tag to the parser too: the browser closes the element at the end of the diagram, and Mermaid reads the stray closing tag as an extra last line. With `<div>`, the `</div>` that should end the diagram closes the placeholder instead, so markup from around the diagram ends up inside the diagram's `div`, and Mermaid no longer detects a diagram type. `br` and `meta` are [void elements](https://html.spec.whatwg.org/multipage/syntax.html#void-elements), which have no end tag, so no stray closing tag is added and there is no syntax error. Mermaid then treats `<br>` as a line break, and the text of `<meta>` is lost with 11.12.2 but shown with 13.0.0, an observation about these two versions.
+
+### Analysis: What Each Tag Does
 
 | In a label | Mermaid 11.12.2 | Mermaid 13.0.0 | Alternative |
 |------------|-----------------|----------------|-------------|
@@ -105,9 +145,23 @@ A placeholder that happens to be a real HTML tag name is read as that tag, and w
 | `<br>` | Line break | Line break | `#lt;br#gt;`, or use `/` |
 | `<meta>` | Text lost | Shown as written | `#lt;meta#gt;`, `META` |
 
+### Solution: Rename the Placeholder or Use Entity Codes
+
+Use a replacement from the last column of the table, for example `#lt;div#gt;` or `DIV` instead of `<div>`.
+
+```markdown
+<!-- Before (syntax error) -->
+A -.->|"200(rows=<div>)"| T
+
+<!-- After (works in both versions) -->
+A -.->|"200(rows=#lt;div#gt;)"| T
+```
+
 A syntax error at least tells you something is wrong. `<br>` and `<meta>` do not, so read the labels in the exported PDF.
 
-For how this diagnosis was narrowed down, see the companion post [Troubleshooting Mermaid Diagram Syntax in Markdown PDF Export]({% post_url 2025-12-24-troubleshooting-mermaid-diagram-syntax %}).
+For how this diagnosis was narrowed down, see the companion post [Mermaid Diagram Syntax Errors in Markdown PDF Export]({% post_url 2025-12-24-troubleshooting-mermaid-diagram-syntax %}).
+
+**Lesson:** Read the labels in the exported PDF, because a tag name can change a label without any error.
 
 ---
 
@@ -132,7 +186,7 @@ flowchart TD
 
 ### Fix Korean Text Rendering
 
-If Korean appears as boxes, use a **local** stylesheet plus a system-installed Korean font. A remote Google Fonts URL is unreliable for PDF export — the extension's docs note online CSS works for JPG/PNG but has problems with PDF, and `markdown-pdf.styles` expects local paths:
+If Korean appears as boxes, use a **local** stylesheet plus a system-installed Korean font. A remote Google Fonts URL is unreliable for PDF export — [the extension's docs](https://github.com/yzane/vscode-markdown-pdf/blob/2.2.0/README.md#markdown-pdfstyles) note online CSS works for JPG/PNG but has problems with PDF, and `markdown-pdf.styles` expects local paths:
 
 ```json
 {
@@ -177,13 +231,23 @@ flowchart LR
 
 ---
 
-## Summary
+## Quick Reference
 
 | Problem | Quick Fix |
 |---------|-----------|
 | `<english>` fails | `#lt;english#gt;` or no brackets (hack: `<한글>`) |
 | `<br>`, `<meta>` can lose text | `#lt;br#gt;`, `#lt;meta#gt;`, `META` |
 | Korean is broken | Add Noto Sans KR font |
-| Export is slow | Split into smaller files |
 
 The extension is powerful once you know the workarounds. Most of my issues came from Mermaid diagrams, so check those first.
+
+---
+
+## Conclusion
+
+**Key Takeaways:**
+
+1. The export page holds the diagram source unescaped, so the browser parses it as HTML before Mermaid reads it.
+2. In labels, write `#lt;` and `#gt;` or drop the brackets; quoting does not help.
+3. Read the labels in the exported PDF, since `<br>` and `<meta>` can change them without an error.
+4. Export after every few sections, not at the end.
