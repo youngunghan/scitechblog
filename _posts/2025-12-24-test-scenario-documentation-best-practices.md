@@ -26,7 +26,7 @@ I was debugging a failing integration test and realized I had no idea what the t
 | "What does this test do?" | Overview section with purpose and coverage |
 | "Why is this test failing?" | Diagram shows expected flow, easy to compare with actual |
 | "Did we test this edge case?" | Scenario categories make coverage visible |
-| "New dev takes 2 weeks to understand tests" | Structured docs reduce onboarding to 2 days |
+| "New devs take too long to understand tests" | Overview and diagrams show coverage and expected flow |
 
 ---
 
@@ -178,7 +178,7 @@ flowchart LR
 Consistent labels prevent confusion:
 
 ### Request Format
-```
+```text
 {sequence}: {METHOD} {endpoint}({params})
 ```
 
@@ -189,7 +189,7 @@ Consistent labels prevent confusion:
 | `3: DELETE /users(id=123)` | Third request: delete user |
 
 ### Response Format
-```
+```text
 {sequence}.{sub}: {status}({key=value})
 ```
 
@@ -217,7 +217,7 @@ flowchart TD
 
 ---
 
-## Summary
+## Quick Reference
 
 | What to Document | How to Document |
 |------------------|-----------------|
@@ -227,4 +227,20 @@ flowchart TD
 | Individual scenarios | Template (What/Why/How/Expected) |
 | Request/Response | Consistent labeling |
 
-Good documentation turns "What does this test do?" into "I know exactly what this tests in 10 seconds."
+Good documentation turns "What does this test do?" into "I know exactly what this tests."
+
+---
+
+## Conclusion
+
+**Key Takeaways:**
+
+1. Use a communication diagram to show which components interact, and a sequence diagram to show the exact order of events.
+2. Group scenarios by test purpose, not by endpoint.
+3. Have every scenario answer what it verifies, why, how, and what result is expected.
+4. Label requests and responses the same way everywhere, such as `1: POST /users(name, email)` and `1.1: 201(id=123)`.
+
+## Resources
+
+- **Mermaid**: [flowchart syntax](https://mermaid.js.org/syntax/flowchart.html), [sequence diagram syntax](https://mermaid.js.org/syntax/sequenceDiagram.html)
+- **UML**: [UML 2.5.1 specification](https://www.omg.org/spec/UML/2.5.1/PDF), clauses 17.8 (Sequence Diagrams) and 17.9 (Communication Diagrams)
