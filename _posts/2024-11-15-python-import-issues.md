@@ -10,12 +10,18 @@ image:
   alt: Python Import Path Problem
 ---
 
-> **Update (2026-12).** Method 3 did not show the packaging file it depends on: with a bare `find_packages()` and no `package_dir`, the install succeeds and the same error remains. The relative import in the "Avoid" example had one dot too many. The closing list also said that this method matches production installation behavior; an editable install can differ from a regular one. The module search order and the point about the run directory were also too simple.
+## Introduction
+
+Running the training script of a `src`-layout project directly can fail with `ModuleNotFoundError: No module named 'vision_utils'`. This post shows why Python does not find the package and compares three fixes: `PYTHONPATH`, `python -m`, and an editable install.
+
+> **Update (2026-12).** Method 3 did not show the packaging file it depends on: with a bare `find_packages()` and no `package_dir`, the install succeeds and the same error remains. The relative import in the "Avoid" example had one dot too many. The list under Recommended Solution also said that this method matches production installation behavior; an editable install can differ from a regular one. The module search order and the point about the run directory were also too simple.
 {: .prompt-info }
 
-## Project Structure
+## The Problem
 
-```
+The project layout:
+
+```text
 vision-ml-project/
 ├── src/
 │   └── vision_utils/
@@ -33,18 +39,21 @@ vision-ml-project/
 └── README.md
 ```
 
-## The Challenge
-
 When trying to run the training script directly:
 
 ```bash
 python /path/to/vision-ml-project/src/vision_utils/train.py --data-dir /path/to/dataset
 ```
 
+- **Expected:** `train.py` starts and imports `vision_utils`.
+- **Actual:** the import on line 3 raises `ModuleNotFoundError`.
+- **Reproduction:** run the command above.
+- **Environment:** Python 3.13.12 on Linux prints the same `ModuleNotFoundError` line for this command.
+
 We encounter this error:
 ```text
 Traceback (most recent call last):
-  File "train.py", line 3, in <module>
+  File "/path/to/vision-ml-project/src/vision_utils/train.py", line 3, in <module>
     from vision_utils.preprocessing import transforms
 ModuleNotFoundError: No module named 'vision_utils'
 ```
@@ -58,7 +67,7 @@ ModuleNotFoundError: No module named 'vision_utils'
 
 When running the script directly, Python cannot find the `vision_utils` package because the `src` directory is not in its search path.
 
-## Solution Implementation
+## The Solution
 
 ### Method 1: Using PYTHONPATH
 ```bash
@@ -70,6 +79,8 @@ python src/vision_utils/train.py --data-dir /path/to/dataset
 ```bash
 python -m vision_utils.train --data-dir /path/to/dataset
 ```
+
+By default, `python -m` puts the [current directory](https://docs.python.org/3/library/sys.html#sys.path) first on the search path, where `python file.py` puts the file's directory.
 
 > **Caveat:** `-m` only works when `src/` is on the path. Since the package lives under `src/`, running this from the project root raises the same `ModuleNotFoundError`. Run it from inside `src/`, or—better—after `pip install -e .` (see Method 3), so that `vision_utils` is importable from anywhere.
 {: .prompt-warning }
@@ -114,47 +125,7 @@ Both files were tested, one at a time, with Python 3.13, pip 26.3.1, and setupto
 pip install -e .
 ```
 
-## Best Practices
-
-1. **Project Structure**
-   - Keep all source code under `src/`
-   - Use meaningful package names
-   - Include `__init__.py` files
-
-2. **Import Style**
-   ```python
-   # Preferred
-   from vision_utils.preprocessing import transforms
-   
-   # Avoid in train.py
-   from .preprocessing import transforms
-   ```
-
-   The relative form works with `python -m vision_utils.train`, but running `train.py` directly as a script fails with `ImportError: attempted relative import with no known parent package`. For modules intended as the main module of an application, the [Python tutorial](https://docs.python.org/3/tutorial/modules.html#intra-package-references) says to always use absolute imports.
-
-3. **Development Setup**
-   - Use virtual environments
-   - Install package in editable mode
-   - Document dependencies properly
-
-## Key Learnings
-
-1. **Understanding Python's import system is crucial**
-   - How you start the code matters: `python file.py` puts the file's directory on the search path, `python -m` the current directory
-   - PYTHONPATH affects module resolution
-   - Package structure should be well-planned
-
-2. **Project structure affects import behavior**
-   - Proper `__init__.py` usage is essential
-   - Absolute imports are more maintainable
-   - src layout helps avoid import conflicts
-
-3. **Development workflow optimization**
-   - Editable installs (`pip install -e .`) simplify development
-   - Virtual environments prevent dependency conflicts
-   - Consistent import patterns improve code maintainability
-
-## Recommended Solution
+### Recommended Solution
 
 For most projects, **Method 3 (Development Installation)** is the best approach:
 
@@ -184,3 +155,48 @@ This method:
 -  Doesn't require environment variable manipulation
 -  Uses the project's packaging configuration during development
 -  Simplifies testing and development
+
+Before and after, for the command in The Problem:
+
+```bash
+# Before: the package is not installed
+python /path/to/vision-ml-project/src/vision_utils/train.py --data-dir /path/to/dataset
+
+# After: editable install from the project root, then module-style execution
+pip install -e .
+python -m vision_utils.train --data-dir /path/to/dataset
+```
+
+**Lesson:** With a `src` layout, Python has to be able to find `src/`; an editable install does that without an environment variable.
+
+## Best Practices
+
+1. **Project Structure**
+   - Keep all source code under `src/`, which [helps prevent accidental use of the in-development copy](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/) of the code
+   - Use meaningful package names
+   - Include `__init__.py` files
+
+2. **Import Style**
+   ```python
+   # Preferred
+   from vision_utils.preprocessing import transforms
+   
+   # Avoid in train.py
+   from .preprocessing import transforms
+   ```
+
+   The relative form works with `python -m vision_utils.train`, but running `train.py` directly as a script fails with `ImportError: attempted relative import with no known parent package`. For modules intended as the main module of an application, the [Python tutorial](https://docs.python.org/3/tutorial/modules.html#intra-package-references) says to always use absolute imports.
+
+3. **Development Setup**
+   - Use virtual environments, so that projects with [conflicting requirements](https://docs.python.org/3/tutorial/venv.html#introduction) each get their own packages
+   - Install package in editable mode
+   - Document dependencies properly
+
+## Conclusion
+
+**Key Takeaways:**
+
+1. By default, how you start Python decides the first entry of the [search path](https://docs.python.org/3/library/sys.html#sys.path): `python file.py` puts the file's directory there, and `python -m` the current directory. The directories in `PYTHONPATH` come after it.
+2. With a `src` layout, `python -m` alone works only when `src/` is on the path.
+3. `pip install -e .` needs a packaging file that points at `src/`; after it, the package imports from any directory in that environment.
+4. In `train.py`, use absolute imports: a relative import fails when the file is run as a script.
