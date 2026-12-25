@@ -78,14 +78,18 @@ flowchart LR
 
 | Scope | Lifetime | Created | Destroyed | Use Case |
 |-------|----------|---------|-----------|----------|
-| `function` | Per test | Before each test | After each test | **Default.** Test data that must be fresh (e.g., mutable objects) |
-| `class` | Per test class | Before first test in class | After last test in class | Shared state within a test class |
-| `module` | Per file | Before first test in file | After last test in file | Expensive setup shared by related tests (e.g., API clients) |
+| `function` | Per test | When first requested in the test | After each test | **Default.** Test data that must be fresh (e.g., mutable objects) |
+| `class` | Per test class | When first requested in the class | After last test in class | Shared state within a test class |
+| `module` | Per file | When first requested in the file | After last test in file | Expensive setup shared by related tests (e.g., API clients) |
 | `session` | Entire run | When first requested in the run | Once at end | Very expensive setup (e.g., database, Docker containers) |
 
 ### Real-World Example: When to Use Each Scope
 
+`Database`, `APIClient`, `Order`, `User`, `UserRepository` and `UserService` in the examples below are placeholders for your own classes.
+
 ```python
+import pytest
+
 # session: Database takes 5 seconds to start
 @pytest.fixture(scope="session")
 def database():
@@ -165,6 +169,8 @@ flowchart LR
 When you need **different objects within the same test**:
 
 ```python
+import pytest
+
 @pytest.fixture
 def create_order():
     """Factory: create orders with custom attributes."""
@@ -197,6 +203,8 @@ def test_order_total(create_order) -> None:
 When you need to **run the same test with different inputs**:
 
 ```python
+import pytest
+
 @pytest.fixture(params=[
     {"role": "admin", "can_delete": True},
     {"role": "editor", "can_delete": False},
@@ -218,7 +226,7 @@ def test_delete_permission(user_permissions) -> None:
 ```
 
 **Test output shows 3 tests:**
-```
+```text
 test_delete_permission[admin] PASSED
 test_delete_permission[editor] PASSED
 test_delete_permission[viewer] PASSED
@@ -244,6 +252,8 @@ flowchart LR
 ```
 
 ```python
+import pytest
+
 @pytest.fixture
 def database():
     return Database()
@@ -282,6 +292,8 @@ def test_user_creation(service) -> None:
 | Create test user | **No** | Not every test needs a user |
 
 ```python
+import pytest
+
 @pytest.fixture(autouse=True)
 def reset_environment(monkeypatch):
     """Set TEST_MODE for each test, then restore its previous value."""
@@ -297,7 +309,7 @@ Using pytest's `monkeypatch` fixture matters here: its teardown restores the pre
 
 Fixtures in `conftest.py` are automatically available to all tests in that directory and subdirectories:
 
-```
+```text
 tests/
 ├── conftest.py          # Available to ALL tests
 ├── unit/
@@ -330,7 +342,7 @@ flowchart TD
 
 ---
 
-## Summary
+## Quick Reference
 
 | Pattern | When to Use | Example |
 |---------|-------------|---------|
@@ -340,3 +352,19 @@ flowchart TD
 | **Parameterized** | Run same test with different inputs | Test 3 user roles with same logic |
 | **Composition** | Build complex objects from simple parts | `service` depends on `repository` depends on `database` |
 | **Autouse** | Must run for every test | Environment reset, transaction rollback |
+
+---
+
+## Conclusion
+
+**Key Takeaways:**
+
+1. Pick the scope by how long the resource should live: `function`, the default, for data that must be fresh, and `session` for very expensive setup such as a database.
+2. Use a factory when one test needs several different objects, and a parameterized fixture when the same test must run with several inputs.
+3. Fixtures can depend on other fixtures, so a test requests only the one it uses.
+4. Keep `autouse=True` for what every test needs, and change environment variables through `monkeypatch`, which restores them.
+5. Put shared fixtures in `conftest.py`; its directory and the subdirectories can use them.
+
+## Resources
+
+- **pytest**: [fixture how-to](https://docs.pytest.org/en/stable/how-to/fixtures.html) (scopes, autouse, factories, parametrization), [fixtures reference](https://docs.pytest.org/en/stable/reference/fixtures.html) (`conftest.py`), [monkeypatch how-to](https://docs.pytest.org/en/stable/how-to/monkeypatch.html)
