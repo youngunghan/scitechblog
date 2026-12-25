@@ -11,11 +11,9 @@ image:
 mermaid: true
 ---
 
-## Why this experiment
+## Introduction
 
-The [previous post]({% post_url 2026-06-18-killing-the-d-dominance-hypothesis %}) found no robust improvement over its baseline from three intervention configurations that bundled EMA, a lower D learning rate, label smoothing, and, in two of them, reduced D-update frequency. That single-seed sweep lowered the priority of those settings; it did not rule out discriminator dynamics in general.
-
-That left a different testable hypothesis: with only ~2.5k images, symmetric discriminator-side augmentation might improve data efficiency. DiffAugment and StyleGAN2-ADA are established limited-data methods, but a gain from augmentation alone cannot diagnose discriminator memorization without direct train/validation diagnostics. This post asks the narrower question: does the intervention lower our same-N subset estimate in a matched-length run?
+In one training run per condition, DiffAugment reached a best Fréchet Inception Distance (FID) estimate of 118.5 (117.5–123.9 across evaluation orders) on our 510-image test subset, against a baseline minimum of 163. The experiment asks whether symmetric discriminator-side augmentation lowers that same-N estimate in a matched-length run. The model is a multi-stage generative adversarial network (GAN), guided by CLIP (Contrastive Language–Image Pre-training) and trained on 2,490 images.
 
 > **Setup.** Multi-stage CLIP-guided GAN (64→128→256, three stage-wise discriminators), 2,490 train / 510 test (25% of MM-CelebA-HQ captions), single RTX 4060 Ti (8 GB), batch 4, ~210 s/epoch, configured training/data-split seed 42, PyTorch 2.4. FID uses torchmetrics 2048-d pool3 with one fake per test image. At N=510, the 2048-d covariance is rank-deficient and the estimator is biased, so the values are for same-N internal comparison rather than direct comparison with large-sample published FIDs. The historical JSON also predates a fixed evaluation latent seed, leaving additional one-shot sampling noise. Dataset images are licensed, so only metric plots are shown.
 {: .prompt-info }
@@ -23,7 +21,13 @@ That left a different testable hypothesis: with only ~2.5k images, symmetric dis
 > **Update (2026-12).** The spread of the epoch-90 estimate across evaluation orders (117.5–123.9), stated before only under Reproduction, now appears next to the headline number; the earlier sweep had three intervention configurations and one baseline, not four interventions; and commit ids were updated to the current public history. The reproduction block no longer suggests main's `data_prep.sh`, which does not work with the pinned commit, and now lists the evaluated epochs.
 {: .prompt-info }
 
-## What not to do
+## Why this experiment
+
+The [previous post]({% post_url 2026-06-18-killing-the-d-dominance-hypothesis %}) found no robust improvement over its baseline from three intervention configurations that bundled an exponential moving average (EMA) of the generator weights, a lower learning rate for the discriminator (D), label smoothing, and, in two of them, reduced D-update frequency. That single-seed sweep lowered the priority of those settings; it did not rule out discriminator dynamics in general.
+
+That left a different testable hypothesis: with only ~2.5k images, symmetric discriminator-side augmentation might improve data efficiency. DiffAugment and StyleGAN2-ADA are established limited-data methods, but a gain from augmentation alone cannot diagnose discriminator memorization without direct train/validation diagnostics.
+
+## Challenge 1: Augmenting Without Splitting Real From Fake
 
 The tempting move is to uncomment the augmentation already sitting (disabled) in the dataloader:
 
@@ -36,14 +40,16 @@ The tempting move is to uncomment the augmentation already sitting (disabled) in
 
 That augments **reals only**, so it is not the intervention being evaluated. It can let the discriminator associate augmentation artifacts with the real class and create a real/fake preprocessing mismatch. In DiffAugment's reported CIFAR-10 BigGAN ablation, real-only augmentation worsened FID from 9.6 to as high as 49, while differentiable augmentation of both real and fake reached 8.6. That experiment motivates the symmetric design here; it does not imply every real-only transform must fail in every GAN.
 
-## What I tested
+**Lesson:** Apply the augmentation to real and fake alike; augmenting reals only can create a real/fake preprocessing mismatch.
+
+## Challenge 2: Wiring DiffAugment Into the Discriminator
 
 DiffAugment with the standard `color,translation,cutout` policy, wired the GAN-correct way:
 
 ```mermaid
 flowchart LR
     R["real image"] --> A1["DiffAugment T(.)"]
-    F["fake image (from G)"] --> A2["DiffAugment T(.)"]
+    F["fake image (from generator G)"] --> A2["DiffAugment T(.)"]
     A1 --> D["Discriminator"]
     A2 --> D
     D -->|"gradient flows back through T(.) to G"| F
@@ -60,7 +66,9 @@ And the part that keeps the result honest:
 
 > DiffAugment was used only as a training-time discriminator-side augmentation. Evaluation used raw generator outputs, with no augmentation applied to fakes or reals.
 
-## Decision rule (pre-registered)
+**Lesson:** Keep the augmentation on the discriminator side, and evaluate raw generator outputs.
+
+## Challenge 3: A Pre-Registered Decision Rule
 
 Set before looking at the result:
 
@@ -70,7 +78,9 @@ Set before looking at the result:
 
 A 50-epoch probe ran first and reached a best of **FID 173**. Its minimum sat near the end of the budget, so I extended the treatment to the same **100-epoch** horizon as the baseline before interpreting the trajectory. The later improvement is consistent with a delayed augmentation benefit; these runs did not directly measure discriminator overfitting.
 
-## Result: One Run Crossed the Pre-DiffAugment Band
+**Lesson:** Set the rule before looking at the result, and compare runs at the same epoch horizon.
+
+## Results: One Run Crossed the Pre-DiffAugment Band
 
 ![Standard FID vs epoch for the baseline and DiffAugment over 100 epochs; the baseline bottoms at epoch 20 then climbs back to 270, while DiffAugment starts slower, crosses the baseline near epoch 45, and falls to about 118 by epoch 90](/assets/img/posts/diffaug-ceiling/baseline-vs-diffaugment.png)
 _Baseline vs DiffAugment, 2048-d FID estimated from 510 real/fake samples. The baseline reaches 163 at epoch 20 then degrades to 270; DiffAugment starts slower and reaches 118.5 (117.5–123.9 across evaluation orders) at epoch 90, the last evaluated checkpoint._
@@ -79,7 +89,7 @@ _Baseline vs DiffAugment, 2048-d FID estimated from 510 real/fake samples. The b
 |---|:---:|:---:|
 | **best FID** | 163 @ ep20 | **118.5 @ ep90**<br>(117.5–123.9 across<br>evaluation orders) |
 | FID @ ep90 (last) | 270 (late degradation) | **118.5**<br>(117.5–123.9 across<br>evaluation orders) |
-| Inception Score @ ep90 (last) | 1.40 | **2.41** |
+| Inception Score (IS) @ ep90 (last) | 1.40 | **2.41** |
 
 Reading against the rule, **118.5 < 150**: this historical run's estimate is **27% lower** than the baseline minimum. It also shows no baseline-like late degradation **through epoch 90**, the last evaluated checkpoint. That is not evidence that collapse was permanently eliminated; a longer trajectory was not measured. The exact Inception Score values in the table and the unshared visual inspection point in the same direction, but neither substitutes for repeated seeds or blinded evaluation.
 
@@ -89,15 +99,26 @@ The 50-epoch probe is the cautionary footnote: its last saved checkpoint was ep4
 
 **The narrow headline: in one matched-horizon run, adding DiffAugment coincided with a lower same-N estimate and a different trajectory.** Repeated training and evaluation seeds are needed to estimate the size and reliability of that effect.
 
-## What it does and does not prove
+## What Didn't Work / Limitations
+
+What this result does and does not prove:
 
 - **It does** show that symmetric, differentiable augmentation is a promising lever in this implementation: the configured DiffAugment run measured substantially lower than the configured baseline.
 - **It does not** prove discriminator overfitting was the mechanism. That would require direct diagnostics or an ablation designed to separate regularization, stochastic variance, and other training effects.
 - **It does not** prove the model is good in absolute terms. The estimate remains high, but direct comparison with published face-GAN scores is invalid without matching their much larger N and evaluation pipeline. The useful claim is relative and internal.
 - **It is not a full-data run.** This tests whether a limited-data *remedy* lowers the *subset* ceiling; the direct test of *scale* is still training on the full dataset. DiffAugment lowering the 2.5k-image floor is consistent with — but not the same as — "more data would help."
 - **The endpoint is not a convergence claim.** Epoch 90 is both the minimum and the last evaluated checkpoint. A longer run could improve, flatten, or degrade, so 118.5 is the best observed historical estimate, not a stable asymptote.
+- **There is no separate validation split.** The best epoch of each run was picked on the same 510-image test subset on which it is reported (2,490 train / 510 test).
 
-So the result supports a narrower conclusion: the pre-DiffAugment ~160 band was not an architecture-wide ceiling, and data-efficiency regularization is worth further study. It does not by itself separate data scarcity from discriminator overfitting or close the balance question universally.
+The result does not by itself separate data scarcity from discriminator overfitting or close the balance question universally.
+
+## Conclusion
+
+1. One matched-horizon DiffAugment run measured a lower same-N estimate than the baseline minimum: 118.5 (117.5–123.9 across evaluation orders) against 163.
+2. The difference is an association from one run per condition; it does not show that discriminator overfitting was the mechanism.
+3. The 50-epoch probe did not expose the later drop, so compare trajectories over the same horizon.
+
+The result supports a narrow conclusion: the pre-DiffAugment ~160 band was not an architecture-wide ceiling, and data-efficiency regularization is worth further study.
 
 ## Reproduction
 
@@ -128,7 +149,27 @@ CKPT="$(ls -dt checkpoints/diffaug100-*/ckpt | head -n 1)"
 python experiments/eval_curve.py data/testset_sub.zip "$CKPT" 0,10,20,30,40,50,60,70,80,90 out.json
 ```
 
-Environment: PyTorch 2.4, CLIP ViT-B/32, single RTX 4060 Ti (8 GB). DiffAugment and the historical result entered at commit `3bbbb0b`; `e666baa` was the `origin/fix/correctness-audit` tip when this was written — that branch has since advanced (`9fae4d6`) and merged into `main` via PR #1 (`2ec07ed`), so check out the pinned commit to rerun the historical evaluation schedule. The augmentation is opt-in (`--use_diffaugment`). Training/data split used configured seed 42, but the committed `eval.json` predates evaluator commit `00e8d8e`. That commit adds one run-level `torch.manual_seed(42)` before the checkpoint loop, not a per-checkpoint reset: ep90 measured 117.50 when evaluated alone and 123.86 when evaluated after ep0 in the July 10 audit. Fix checkpoint-level latent reuse, then repeat sampling and training seeds before quoting a confidence interval or a small delta. **Update (2026-07).** Upstream `main` has since fixed the checkpoint-level latent reuse — `experiments/eval_curve.py` now reseeds after loading each checkpoint, so a checkpoint's FID no longer depends on which other epochs share the invocation. Repeated sampling/training seeds and a confidence interval are still not done. The large baseline-vs-DiffAugment direction survived the isolated-checkpoint audit (164.25 vs 117.50), but its uncertainty remains unmeasured.
+The historical values in the results table come from the per-epoch results committed at `e666baa`; the range across evaluation orders comes from the July 10 re-evaluation described under Results. Run from the repository root, this prints the historical values (`sub25` is the baseline run):
+
+```python
+import json
+
+for run in ("sub25", "diffaug100"):
+    with open(f"experiments/results/{run}/eval.json") as f:
+        rows = json.load(f)
+    # end with
+    best = min(rows, key=lambda epoch: rows[epoch]["fid"])
+    last = rows["90"]
+    print(f"{run}: best FID {rows[best]['fid']:.1f} @ ep{best}, ep90 FID {last['fid']:.1f}, Inception Score {last['is_mean']:.2f}")
+# end for
+```
+
+```text
+sub25: best FID 163.3 @ ep20, ep90 FID 269.6, Inception Score 1.40
+diffaug100: best FID 118.5 @ ep90, ep90 FID 118.5, Inception Score 2.41
+```
+
+The baseline is a separate run with the same training options: apart from the run name, `experiments/train.sh` and `experiments/run_diffaug.sh` pass the same options except `--use_diffaugment` and `--diffaugment_policy`. Environment: PyTorch 2.4, CLIP ViT-B/32, single RTX 4060 Ti (8 GB). The CUDA version and the [torchmetrics version]({% post_url 2026-06-22-how-to-actually-report-fid-checklist %}) of the historical run were not recorded. DiffAugment and the historical result entered at commit `3bbbb0b`; `e666baa` was the `origin/fix/correctness-audit` tip when this was written — that branch has since advanced (`9fae4d6`) and merged into `main` via pull request #1 (`2ec07ed`), so check out the pinned commit to rerun the historical evaluation schedule. The augmentation is opt-in (`--use_diffaugment`). Training/data split used configured seed 42, but the committed `eval.json` predates evaluator commit `00e8d8e`. That commit adds one run-level `torch.manual_seed(42)` before the checkpoint loop, not a per-checkpoint reset: ep90 measured 117.50 when evaluated alone and 123.86 when evaluated after ep0 in the July 10 audit. Fix checkpoint-level latent reuse, then repeat sampling and training seeds before quoting a confidence interval or a small delta. **Update (2026-07).** Upstream `main` has since fixed the checkpoint-level latent reuse — `experiments/eval_curve.py` now reseeds after loading each checkpoint, so a checkpoint's FID no longer depends on which other epochs share the invocation. Repeated sampling/training seeds and a confidence interval are still not done. The large baseline-vs-DiffAugment direction survived the isolated-checkpoint audit (164.25 vs 117.50), but its uncertainty remains unmeasured.
 
 > **Source-report warning.** The linked commit's `experiments/RESULTS.md` predates this interpretation audit and describes augmentation as the only variable that moved FID. With one training run per condition and order-dependent evaluation noise, that is not a variance-controlled causal estimate. Use the report for artifact paths and implementation provenance; the limitations here supersede its stronger wording.
 {: .prompt-warning }
