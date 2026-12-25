@@ -10,12 +10,16 @@ image:
   alt: Tauri Application Setup
 ---
 
+## Introduction
+
+This guide sets up a Tauri v2 desktop app with a Vite frontend on an Apple Silicon (M1) Mac. It gives two paths: the `create-tauri-app` scaffolder, or adding Tauri by hand to an existing Vite app. Either way, `npm run tauri dev` starts the app and `npm run tauri build` builds it.
+
 > **Update (2026-12).** The manual path did not work as written: without a `tauri` script, `npm run tauri dev` fails; some of the values that `tauri init` suggests do not match this guide; and `tauri build` rejects the identifier that it writes. The binary of that path is also called `app`, not `my-tauri-app`. The sample versions now show a Vite 8 scaffold.
 {: .prompt-info }
 
 ## Prerequisites (One-time Setup)
 
-Install a current **Node.js LTS** release with npm before starting the JavaScript/Vite steps (for example via the [Node.js download page](https://nodejs.org/en/download) or a version manager). The representative Vite 8 scaffold below requires Node 20.19+ or 22.12+; verify the version selected by the current scaffolder rather than assuming macOS includes Node.
+Install a current **Node.js LTS** (long-term support) release with npm before starting the JavaScript/Vite steps (for example via the [Node.js download page](https://nodejs.org/en/download) or a version manager). The representative Vite 8 scaffold below requires Node 20.19+ or 22.12+; verify the version selected by the current scaffolder rather than assuming macOS includes Node.
 
 ```bash
 node --version
@@ -126,7 +130,7 @@ export default defineConfig({
 
 ## Project Structure
 Your project should look like this:
-```
+```text
 my-tauri-app/
 ├── src/                       # React/Vue frontend source
 ├── src-tauri/
@@ -176,7 +180,7 @@ my-tauri-app/
 }
 ```
 
-This is the `package.json` that `create-tauri-app` 4.7.5 wrote for its React template on 2026-12-23. It is not a version pin for all time. A Vue choice produces different framework/plugin dependencies, and later scaffolder releases may select newer versions. Keep the mutually compatible versions produced by one scaffolder run and commit `package-lock.json`.
+This is the `package.json` that `create-tauri-app` 4.7.5 wrote for its React template on 2026-12-23. Keep the mutually compatible versions produced by one scaffolder run and commit `package-lock.json`.
 
 ### 2. src-tauri/tauri.conf.json
 ```json
@@ -231,41 +235,7 @@ npm run tauri dev
 
 Because `tauri.conf.json` sets `"beforeDevCommand": "npm run dev"`, running `npm run tauri dev` automatically starts the frontend dev server for you—there is no need to open a second terminal.
 
-![The My Tauri App window showing the Vite + React starter page](/assets/img/posts/tauri-setup/my_tauri_app.png)
-
-![Terminal output of the Vite 5.4.11 dev server at http://localhost:3000/](/assets/img/posts/tauri-setup/esbuild.png)
-_An older capture from November 2024: Vite 5.4.11 on port 3000. This guide uses port 1420._
-
-## Common Issues and Solutions
-
-### 1. "cargo not found" Error
-```bash
-# Reinstall Rust
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-source $HOME/.cargo/env
-```
-
-### 2. Frontend Server Not Starting
-Check if you see this message:
-```
-Warn Waiting for your frontend dev server to start on http://localhost:1420/...
-```
-First run `npm run dev` by itself as a diagnostic and fix the reported Vite error. Then stop that process and run `npm run tauri dev` again. Do not leave two Vite servers running: `beforeDevCommand` already owns the development server in the normal workflow.
-
-### 3. Port Conflicts
-Tauri waits for the host and port in `build.devUrl`, so Vite must not silently move to another port. Prefer freeing port 1420. If the application must use 5174, change `server.port` in the existing `vite.config.js` to `5174` (keep `strictPort: true`) and update **the corresponding value** in Tauri:
-
-In `src-tauri/tauri.conf.json`, change the corresponding value:
-
-```json
-{
-  "build": {
-    "devUrl": "http://localhost:5174/"
-  }
-}
-```
-
-The official Tauri Vite configuration also recommends `clearScreen: false`, ignoring `src-tauri` in Vite's watcher, and mobile-host/HMR settings when developing on physical devices. See the [Tauri Vite guide](https://v2.tauri.app/start/frontend/vite/) for the complete configuration.
+Check the terminal output for any errors, and see the problems below if needed.
 
 ## Important Notes
 
@@ -280,7 +250,7 @@ The official Tauri Vite configuration also recommends `clearScreen: false`, igno
 
 3. **Development Workflow**
    - `npm run tauri dev` auto-starts the frontend dev server via beforeDevCommand
-   - Frontend changes use Vite HMR
+   - Frontend changes use Vite's hot module replacement (HMR)
    - Tauri CLI watches Rust-side changes and recompiles/restarts the native process; this is not state-preserving hot module replacement
 
 4. **M1 Mac Specific**
@@ -292,7 +262,72 @@ The official Tauri Vite configuration also recommends `clearScreen: false`, igno
 # From project root
 npm run tauri build
 ```
-The native executable is written under `src-tauri/target/release/`. Packaged macOS artifacts are normally under `src-tauri/target/release/bundle/macos/` (`.app`) and `src-tauri/target/release/bundle/dmg/` (`.dmg`). With an explicit `--target`, all of these go under `src-tauri/target/<triple>/release/` instead. The build command bundles the configured formats by default; distribution outside the App Store also requires signing and notarization. See the [official distribution guide](https://v2.tauri.app/distribute/).
+The native executable is written under `src-tauri/target/release/`. Packaged macOS artifacts are normally under `src-tauri/target/release/bundle/macos/` (`.app`) and `src-tauri/target/release/bundle/dmg/` (`.dmg`). With an explicit `--target`, all of these go under `src-tauri/target/<triple>/release/` instead. The build command bundles the configured formats by default.
+
+## Problem 1: `cargo` Is Not Found
+
+### Symptom
+
+A "cargo not found" error.
+
+### Root Cause
+
+The Rust installer puts `cargo` into `~/.cargo/bin`. It tries to add that directory to `PATH`, but [the change may not reach the open terminal, or may not succeed at all](https://www.rust-lang.org/tools/install).
+
+### Solution
+
+```bash
+# Reinstall Rust
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source $HOME/.cargo/env
+```
+
+**Lesson:** After installing Rust, check that the shell that runs the build has `~/.cargo/bin` on its `PATH`.
+
+## Problem 2: The Frontend Dev Server Does Not Start
+
+### Symptom
+
+Check if you see this message:
+```text
+Warn Waiting for your frontend dev server to start on http://localhost:1420/...
+```
+
+### Root Cause
+
+`tauri dev` runs [`beforeDevCommand`](https://v2.tauri.app/reference/config/#beforedevcommand) and loads the app from [`build.devUrl`](https://v2.tauri.app/reference/config/#devurl). The message means that the CLI is still waiting for a dev server at that URL, for example because Vite stopped with an error or listens on another port.
+
+### Solution
+
+First run `npm run dev` by itself as a diagnostic and fix the reported Vite error. Then stop that process and run `npm run tauri dev` again. Do not leave two Vite servers running: `beforeDevCommand` already owns the development server in the normal workflow.
+
+**Lesson:** Run the frontend dev server alone to see its error, then stop it before the next `npm run tauri dev`.
+
+## Problem 3: Port 1420 Is Already in Use
+
+### Symptom
+
+The Vite dev server exits at startup instead of serving port 1420, the port in `build.devUrl`.
+
+### Root Cause
+
+Another process already uses the port, and with [`strictPort: true`](https://vite.dev/config/server-options#server-strictport) Vite exits in that case instead of trying the next one. Tauri waits for the host and port in `build.devUrl`, so Vite must not silently move to another port.
+
+### Solution
+
+Prefer freeing port 1420. If the application must use 5174, change `server.port` in the existing `vite.config.js` to `5174` (keep `strictPort: true`) and update **the corresponding value** in Tauri:
+
+In `src-tauri/tauri.conf.json`, change the corresponding value:
+
+```json
+{
+  "build": {
+    "devUrl": "http://localhost:5174/"
+  }
+}
+```
+
+**Lesson:** `server.port` in Vite and `build.devUrl` in Tauri must name the same port.
 
 ## Troubleshooting Tips
 
@@ -323,4 +358,32 @@ find src-tauri/target/release/bundle \( -type d -o -type f \) | sed -n '1,80p'
 
 Cargo creates the native binary with executable permissions. A routine `chmod +x` should not be necessary; if permissions were lost while copying an artifact, fix the packaging or transfer process and re-check signing rather than masking it in the source build.
 
-Following this guide step by step will help you set up a Tauri project successfully. Remember to check the terminal output for any errors and refer to the troubleshooting section if needed.
+## Results
+
+`npm run tauri dev` opens the app window.
+
+![The My Tauri App window showing the Vite + React starter page](/assets/img/posts/tauri-setup/my_tauri_app.png)
+
+![Terminal output of the Vite 5.4.11 dev server at http://localhost:3000/](/assets/img/posts/tauri-setup/esbuild.png)
+_An older capture from November 2024: Vite 5.4.11 on port 3000. This guide uses port 1420._
+
+## Limitations
+
+- The `package.json` above is not a version pin for all time. A Vue choice produces different framework/plugin dependencies, and later scaffolder releases may select newer versions.
+- Distribution outside the App Store also requires signing and notarization. See the [official distribution guide](https://v2.tauri.app/distribute/).
+- The official Tauri Vite configuration also recommends `clearScreen: false`, ignoring `src-tauri` in Vite's watcher, and mobile-host/HMR settings when developing on physical devices. See the [Tauri Vite guide](https://v2.tauri.app/start/frontend/vite/) for the complete configuration.
+
+## Conclusion
+
+1. `create-tauri-app` sets up the frontend, `src-tauri/`, and their configuration in one step; `npx tauri init` adds Tauri to an existing Vite app.
+2. The Vite port and `build.devUrl` must agree. Keep `strictPort: true` so that Vite does not move to another port.
+3. Change the `com.tauri.dev` identifier before `tauri build`, which rejects the default.
+
+`npm run tauri dev` runs the app, and `npm run tauri build` bundles it.
+
+## Resources
+
+- **Node.js**: [download page](https://nodejs.org/en/download)
+- **Rust**: [install page](https://www.rust-lang.org/tools/install)
+- **Tauri**: [Vite guide](https://v2.tauri.app/start/frontend/vite/), [configuration reference](https://v2.tauri.app/reference/config/), [distribution guide](https://v2.tauri.app/distribute/), [`tauri build` identifier check](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.13.1/crates/tauri-cli/src/build.rs#L190-L195)
+- **Vite**: [server options](https://vite.dev/config/server-options)
