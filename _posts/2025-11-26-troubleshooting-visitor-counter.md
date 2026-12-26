@@ -12,17 +12,22 @@ image:
 
 ## Introduction
 
-After migrating to the Jekyll Chirpy theme, one of the first requested features was a **Visitor Counter**. While it seems like a simple addition, integrating it seamlessly into the theme while maintaining stability and passing CI/CD checks required several iterations of troubleshooting. This post documents that journey.
+After migrating to the Jekyll Chirpy theme, one of the first requested features was a **Visitor Counter**. While it seems like a simple addition, integrating it seamlessly into the theme while maintaining stability and passing CI/CD checks required several iterations of troubleshooting. This post documents that journey. The symptoms were broken badge icons, a deployment workflow that failed, and a counter that sat off-center.
 
-> **Environment:** Jekyll 4.4 · jekyll-theme-chirpy 7.4 · html-proofer 5.2 · Ruby 3.3 (this blog's pinned GitHub Pages build). Busuanzi itself is an external, unversioned hosted script.
+> **Environment:** this post gives no versions for the original incidents. This blog's pinned GitHub Pages build today is Jekyll 4.4 · jekyll-theme-chirpy 7.4 · html-proofer 5.2 · Ruby 3.3 on GitHub's `ubuntu-latest` runner. Busuanzi itself is an external, unversioned hosted script.
 {: .prompt-info }
 
 > **Update (2026-12).** This post called the script counter more reliable than an image badge, but it also depends on a hosted service. It also said that HTML-Proofer failed to validate the `//` URL; HTML-Proofer rejects such script URLs by rule. The final snippet now keeps a last known total.
 {: .prompt-info }
 
-## Problem 1: The Instability of Image-based Badges
+## Problem 1: Broken Icons and Slow Loading With an Image Badge
 
 ### Symptom
+- **Expected:** the Hits image badge loads and shows the visitor count.
+- **Actual:** we frequently encountered the three problems listed below.
+- **Reproduction:** this post gives no steps. By the Root Cause below, the badge breaks when the hosted service is down or its name does not resolve.
+- **Environment:** see the environment note in the Introduction.
+
 Initially, we attempted to use **Hits** (hits.seeyoufarm.com), a popular image-based badge service. However, we frequently encountered:
 - Broken image icons
 - DNS resolution errors (`DNS_PROBE_FINISHED_NXDOMAIN`)
@@ -41,36 +46,40 @@ We switched to **Busuanzi (不蒜子)**, a lightweight script-based visitor coun
 
 **Lesson:** A hosted counter depends on its service, whether it is a badge or a script; the script only fails differently. [This script](https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js) writes the number only when an answer arrives, does not retry, and hides the box only if its own callback throws. So the box stays as it was when the endpoint answers 502 (it did to 2 of 15 test requests, sent with a normal `Referer`, on 2026-12-24) or when a blocker stops the request (block lists such as [EasyPrivacy](https://easylist.to/easylist/easyprivacy.txt) contain the domain). With an empty span only the label is left; a stored value stays on screen.
 
-## Problem 2: CI/CD Build Failures
+## Problem 2: HTML-Proofer Fails the Deployment Workflow
 
 ### Symptom
 After adding the Busuanzi script, the GitHub Actions deployment workflow failed. HTML-Proofer reported two distinct problems:
 
-```
+```text
 HTML-Proofer found errors:
   *  linking to internal hash #busuanzi_value_site_pv
   *  ...
 ```
 
 The two symptoms were:
-1. **Internal hash error:** Our markup contained an anchor that linked to `#busuanzi_value_site_pv`. HTML-Proofer's internal-hash check only verifies that *some* element on the rendered page carries a matching `id`/`name` attribute — the element's content is irrelevant, so even an empty `<span id="busuanzi_value_site_pv">` passes (Busuanzi writes only the count *text* into that span; the span and its ID are authored in the static HTML, not injected at runtime). The flag meant the ID simply wasn't present in the static HTML of the page being scanned — the anchor pointed at an element that isn't rendered on that page.
-2. **Protocol-relative script URL:** The script was added using a protocol-relative URL, which HTML-Proofer rejects.
+1. **Internal hash error**
+2. **Protocol-relative script URL**
 
-### Root Cause
-The underlying issue causing the protocol-relative error was the `//` prefix on the script source:
-```html
-<script src="//busuanzi.ibruce.info/..."></script>
-```
-HTML-Proofer's [script check](https://github.com/gjtorikian/html-proofer/blob/v5.2.1/lib/html_proofer/check/scripts.rb#L16-L20) rejects protocol-relative URLs like this one even with the `--disable-external` flag that the CI pipeline uses. Version 5.2.1 reports:
+For the script URL, HTML-Proofer 5.2.1 reports:
 
 ```text
 script link //busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js is a protocol-relative URL, use explicit https:// instead
 ```
 
-Separately, we resolved the internal hash error by removing the explicit anchor link to the runtime-populated `#busuanzi_value_site_pv` element.
+### Root Cause
+**Internal hash error:** Our markup contained an anchor that linked to `#busuanzi_value_site_pv`. HTML-Proofer's internal-hash check only verifies that *some* element on the rendered page carries a matching `id`/`name` attribute — the element's content is irrelevant, so even an empty `<span id="busuanzi_value_site_pv">` passes (Busuanzi writes only the count *text* into that span; the span and its ID are authored in the static HTML, not injected at runtime). The flag meant the ID simply wasn't present in the static HTML of the page being scanned — the anchor pointed at an element that isn't rendered on that page.
+
+**Protocol-relative script URL:** The script was added using a protocol-relative URL, which HTML-Proofer rejects. The underlying issue causing the protocol-relative error was the `//` prefix on the script source:
+```html
+<script src="//busuanzi.ibruce.info/..."></script>
+```
+HTML-Proofer's [script check](https://github.com/gjtorikian/html-proofer/blob/v5.2.1/lib/html_proofer/check/scripts.rb#L16-L20) rejects protocol-relative URLs like this one even with the `--disable-external` flag that the CI pipeline uses.
 
 ### Solution
-We explicitly specified the HTTPS protocol to ensure it's treated as a valid external resource:
+We resolved the internal hash error by removing the explicit anchor link to the runtime-populated `#busuanzi_value_site_pv` element.
+
+For the script, we explicitly specified the HTTPS protocol to ensure it's treated as a valid external resource:
 
 ```html
 <!-- Before -->
@@ -82,7 +91,7 @@ We explicitly specified the HTTPS protocol to ensure it's treated as a valid ext
 
 **Lesson:** Don't anchor-link to an ID that isn't rendered in the static HTML of the scanned page (htmlproofer's hash check looks for the `id`/`name` attribute, not the element's content), and give htmlproofer explicit `https://` URLs — it rejects a protocol-relative (`//`) script URL like this one even under `--disable-external`.
 
-## Problem 3: Centering Elements in Asymmetric Containers
+## Problem 3: The Counter Sits Off-Center in the Sidebar
 
 ### Symptom
 When we placed the visitor counter in the sidebar footer (`.sidebar-bottom`), it appeared slightly off-center to the right.
@@ -102,6 +111,12 @@ This design is intentional for the alignment of the mode toggle and social icons
 We moved the visitor counter **outside** of the `.sidebar-bottom` container and applied Flexbox centering directly:
 
 ```html
+<!-- Before -->
+<div class="sidebar-bottom ...">
+  <!-- Counter Content, Mode Toggle & Social Icons -->
+</div>
+
+<!-- After -->
 <div class="w-100 d-flex justify-content-center mb-2">
   <!-- Counter Content -->
 </div>
@@ -113,10 +128,13 @@ We moved the visitor counter **outside** of the `.sidebar-bottom` container and 
 
 **Lesson:** A theme container can have intentional asymmetric padding — to center a full-width element, move it out of that container and apply your own flex centering.
 
-## Problem 4: UX/UI Refinement
+## Problem 4: The First Counter Design Lacked Clarity
 
 ### Symptom
 The initial design used a simple eye icon and text, which felt outdated ("not cool") and lacked clarity.
+
+### Root Cause
+Beside an eye icon and text, the first design showed two competing counts, "Total Visitors" and "Total Views", which cluttered it.
 
 ### Solution
 We modernized the design using **Glassmorphism** and clear labeling:
@@ -142,4 +160,10 @@ The count span holds this blog's last known total (use your own), so a failed or
 
 What started as a simple badge addition turned into a lesson in **layout mechanics**, **CI/CD constraints**, and **UI design**. The result is an aesthetically pleasing visitor counter that integrates cleanly with the Chirpy theme's dark mode.
 
-**Key Takeaway:** When modifying a strict theme like Chirpy, always check the underlying Sass for layout constraints and verify your changes against the CI/CD pipeline.
+**Key Takeaways:**
+
+1. When modifying a strict theme like Chirpy, always check the underlying Sass for layout constraints and verify your changes against the CI/CD pipeline.
+2. A hosted counter depends on its service, whether it is a badge or a script.
+3. Give HTML-Proofer explicit `https://` script URLs, and do not anchor-link to an ID that the scanned page does not render in its static HTML.
+4. To center a full-width element, move it out of a container with asymmetric padding and apply your own flex centering.
+5. Show one clear metric with a legible label and icon rather than several competing counters.
