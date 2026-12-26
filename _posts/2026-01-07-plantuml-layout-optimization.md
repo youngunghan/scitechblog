@@ -12,7 +12,10 @@ image:
 
 ## Introduction
 
-When documenting API test scenarios, the primary goal is to **visualize complex interactions at a glance**. While Mermaid.js is effective for simple diagrams, it often struggles with sophisticated scenarios. This post details the **layout optimization process (Grid → Star → Vertical)** undertaken while migrating to PlantUML to resolve rendering issues.
+When documenting API test scenarios, the primary goal is to **visualize complex interactions at a glance**. While Mermaid.js is effective for simple diagrams, it often struggles with sophisticated scenarios. This post details the **layout optimization process (Grid → Star → Vertical)** undertaken while migrating to PlantUML to resolve rendering issues. The symptoms were message text that overlapped, diagrams that came out very wide, and an arrow that ran through its own label.
+
+> **Environment:** this post gives no versions for the original incidents. Its tests used Mermaid 11.12.2 and PlantUML 1.2026.10, the layouts of Problem 3 with the built-in [Smetana](https://plantuml.com/layout-engines) engine. The four PlantUML diagrams of the listings were drawn on Linux with OpenJDK 21.
+{: .prompt-info }
 
 > **Update (2026-12).** This post claimed that a grid layout forces arrows to cross. In my test no arrows crossed; one took a detour around a box and cut through its own label. The two diagram listings did not compile, and the `-[hidden]down-` link in the second one widens a left-to-right diagram into a staircase. Mermaid can also wrap long sequence messages, which the post had left out.
 {: .prompt-info }
@@ -23,13 +26,14 @@ When documenting API test scenarios, the primary goal is to **visualize complex 
 
 When using Mermaid's sequence diagram, long API request/response messages caused text to overlap or arrows to pierce through the text, making it unreadable.
 
-```text
-(Message between Tester and API is unreadable due to overlap)
-```
+- **Expected:** a readable sequence diagram.
+- **Actual:** text that overlapped or arrows that pierced through it, as described above.
+- **Reproduction:** I could not reproduce the overlap on Mermaid 11.12.2: one long JSON message gave only a very wide diagram.
+- **Environment:** see the Environment note in the Introduction.
 
 ### Root Cause
 
-By default, Mermaid does not wrap message text in a sequence diagram, so one long request stretches the whole diagram. It does have a wrapping option: set `sequence: { wrap: true }` in the Mermaid configuration, or start a single message with `wrap:` (`Tester->>API: wrap: POST /items ...`). I could not reproduce the overlap on Mermaid 11.12.2: in a test with one long JSON message the diagram was only very wide, and either option cut the width of its `viewBox` to about a third (1263 to 450 in my browser; the exact numbers depend on fonts).
+By default, Mermaid does not wrap message text in a sequence diagram, so one long request stretches the whole diagram. It does have a wrapping option: set [`sequence: { wrap: true }`](https://github.com/mermaid-js/mermaid/blob/mermaid%4011.12.2/packages/mermaid/src/docs/config/directives.md) in the Mermaid configuration, or start a single message with `wrap:` (`Tester->>API: wrap: POST /items ...`). I could not reproduce the overlap on Mermaid 11.12.2: in a test with one long JSON message the diagram was only very wide, and either option cut the width of its `viewBox` to about a third (1263 to 450 in my browser; the exact numbers depend on fonts).
 
 ### Solution
 
@@ -49,10 +53,17 @@ By default, PlantUML does not wrap message text. In a document environment with 
 
 ### Solution
 
-I applied the `skinparam maxMessageSize` option to force text wrapping.
+I applied the [`skinparam maxMessageSize` option](https://plantuml.com/sequence-diagram#8659eac9bf4c2629) to force text wrapping.
 
 ```plantuml
 @startuml
+' Before
+Tester -> API : POST /items {"name": "example item", "description": "a long JSON body that keeps going on one line", "tags": ["a", "b", "c"]}
+API --> Tester : 201 Created
+@enduml
+
+@startuml
+' After
 ' Without the next line, the whole message is drawn on one line
 skinparam maxMessageSize 150
 Tester -> API : POST /items {"name": "example item", "description": "a long JSON body that keeps going on one line", "tags": ["a", "b", "c"]}
@@ -72,6 +83,7 @@ In scenarios where a Tester sequentially calls multiple APIs, I attempted a **gr
 
 ```plantuml
 @startuml
+' Before
 !pragma layout smetana
 
 actor Tester as tester
@@ -121,7 +133,7 @@ _Figure 2: the same five APIs as a horizontal star, 589 px wide._
 
 **Iteration 2: Vertical Stack (Success)**
 - I flipped the layout **90 degrees**.
-- **Left to Right Direction**: Changed the flow from left to right.
+- [**Left to Right Direction**](https://plantuml.com/component-diagram#9a49d5ae2dd333a4): Changed the flow from left to right.
 - **Vertical Stack**: Stacked APIs **vertically** on the right.
 
 No hidden links are needed for the stack: in my test the APIs stacked in the order they were declared. Adding `-[hidden]down-` links between them, as this post used to recommend, pushes each API further to the right and produces a wide staircase.
@@ -130,6 +142,7 @@ This is the source of Figure 3, without the margin block used for the cover:
 
 ```plantuml
 @startuml
+' After
 ' Use the built-in Smetana layout engine (no Graphviz install needed)
 !pragma layout smetana
 
@@ -167,20 +180,22 @@ Widths in px, measured with PlantUML 1.2026.10 and the Smetana engine, with a sh
 
 **Lesson:** For a 1:N (orchestrator) interaction, a grid can cost detours and a single row costs width. Use `left to right direction` without hidden links, and the components stack downward.
 
-## Conclusion
-
-The **"Vertical Stack Layout"** worked best of the three layouts I tried.
-
-1.  **Readability**: The diagram stays narrow, so a document column does not have to shrink it.
-2.  **Integrity**: The arrows fan out from the Tester without crossing each other or running through a label (checked with 2, 3, 5 and 8 APIs).
-3.  **Scalability**: The diagram grows in height with added APIs, while its width stays between 274 and 309 px from two to eight APIs.
-
-Optimizing diagram layouts requires matching the topology to the information structure, rather than simply switching tools.
-
-## Key Takeaways
+## Quick Reference
 
 | Component | Optimization Strategy |
 |-----------|-----------------------|
 | **Text Rendering** | Apply `skinparam maxMessageSize` to force text wrapping and prevent excessive width. |
 | **Topology** | Avoid **Grid Layouts** for 1:N (Orchestrator) relationships: arrows can detour around boxes and cut through labels. |
 | **Layout Direction** | Use **Vertical Stack** (`left to right direction`, no `hidden` links) for a scalable, readable structure. |
+
+## Conclusion
+
+The **"Vertical Stack Layout"** worked best of the three layouts I tried.
+
+**Key Takeaways:**
+
+1.  **Readability**: The diagram stays narrow, so a document column does not have to shrink it.
+2.  **Integrity**: The arrows fan out from the Tester without crossing each other or running through a label (checked with 2, 3, 5 and 8 APIs).
+3.  **Scalability**: The diagram grows in height with added APIs, while its width stays between 274 and 309 px from two to eight APIs.
+
+Optimizing diagram layouts requires matching the topology to the information structure, rather than simply switching tools.
