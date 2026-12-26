@@ -12,7 +12,7 @@ image:
 
 ## Introduction
 
-This post documents the complete migration process from WENIVLOG (a JavaScript-based blog platform) to Jekyll Chirpy theme. The goal was to leverage Jekyll's modern static site generator capabilities while preserving all existing content and adding features like dark mode, search functionality, and better SEO.
+This post documents the complete migration process from WENIVLOG (a JavaScript-based blog platform) to Jekyll Chirpy theme. The goal was to leverage Jekyll's modern static site generator capabilities while preserving all existing content and adding features like dark mode, search functionality, and better SEO. The migration took approximately 2 hours, including troubleshooting, and resulted in an automated static-site publishing workflow.
 
 ## Architecture Overview
 
@@ -88,12 +88,12 @@ cdn: # Commented out to use local assets
 #### Post Format Conversion
 
 WENIVLOG used a custom naming convention:
-```
+```text
 [20251125]_[Title]_[category]_[thumbnail]_[description]_[author].md
 ```
 
 Jekyll Chirpy requires:
-```
+```text
 _posts/YYYY-MM-DD-slug.md
 ```
 
@@ -151,17 +151,17 @@ Updated image references in posts:
 ![diagram](/assets/img/posts/cicd-pipeline/architecture.png)
 ```
 
-## Problem 1: Conventional Commits Requirement
+## Problem 1: Commitlint Rejects the Commit Messages
 
 ### Symptom
-```
+```text
 Error: You have commit messages with errors
 ✖   subject may not be empty [subject-empty]
 ✖   type may not be empty [type-empty]
 ```
 
 ### Root Cause
-The Chirpy repository enforces Conventional Commits format through a commitlint workflow. Regular commit messages like `"Add GitHub Pages deployment workflow"` fail validation.
+The Chirpy repository enforces Conventional Commits format through a commitlint workflow. Regular commit messages like `"Add GitHub Pages deployment workflow"` fail validation. Such a message does not start with a type and a colon, so commitlint finds neither a type nor a subject in it, and its rules [`type-empty`](https://commitlint.js.org/reference/rules.html#type-empty) and [`subject-empty`](https://commitlint.js.org/reference/rules.html#subject-empty) fail.
 
 ### Solution
 Reformatted all commits to follow Conventional Commits:
@@ -185,16 +185,16 @@ git commit -m "ci: add GitHub Pages deployment workflow"
 
 **Lesson:** Always check repository's CI/CD requirements before pushing commits.
 
-## Problem 2: Gemspec-based Gemfile
+## Problem 2: The Build Cannot Find the Theme Gem
 
 ### Symptom
 Build workflow failed with:
-```
+```text
 Build and Deploy #2: 45s (failed)
 ```
 
 Inspecting the error logs revealed:
-```
+```text
 Error loading the published version: 
 can't find gem jekyll-theme-chirpy
 ```
@@ -226,7 +226,7 @@ This repository started from the theme source rather than Starter. There are thr
 
 The current repository intentionally uses the third model with Chirpy 7.4.1. The important rule is consistency, not a forced two-way choice.
 
-### Historical Mitigation
+### Solution (Historical)
 The migration switched to a released-gem Gemfile, which removed the immediate Bundler failure:
 
 ```ruby
@@ -271,16 +271,16 @@ Afterward, commit `Gemfile.lock` and update the gem, copied templates/SCSS, and 
 
 **Lesson:** Use Chirpy Starter for a blog. If converting a theme-source clone, replace the dependency model coherently rather than deleting the gemspec while leaving theme-development assumptions elsewhere.
 
-## Problem 3: GitHub Pages Source Not Configured
+## Problem 3: 404 After a Successful Build
 
 ### Symptom
 After successful build:
-```
+```text
 Build and Deploy #3:  Success (38s)
 ```
 
 But visiting `https://youngunghan.github.io/scitechblog` showed:
-```
+```text
 404 - There isn't a GitHub Pages site here.
 ```
 
@@ -289,7 +289,7 @@ GitHub Pages has two deployment methods:
 1. **Deploy from a branch** (legacy)
 2. **GitHub Actions** (modern)
 
-By default, new repositories use "Deploy from a branch". Our workflow uploads to GitHub Pages but the setting wasn't configured to use it.
+By default, new repositories use "Deploy from a branch". Our workflow uploads to GitHub Pages but the setting wasn't configured to use it, so there was no Pages site at that address, as the `404` page says.
 
 ### Solution
 Changed GitHub Pages source in repository settings:
@@ -302,13 +302,13 @@ Changed GitHub Pages source in repository settings:
 
 **Lesson:** GitHub Pages deployment source must match your workflow method. Always verify this setting after pushing workflows.
 
-## Problem 4: Menu Page Structure
+## Problem 4: Custom Tabs Appear After the Default Tabs
 
 ### Symptom
 After migrating the menu pages, the custom **About** and **Contact** tabs showed up **after Chirpy's default tabs** (CATEGORIES, TAGS, ARCHIVES, and ABOUT — HOME is hardcoded in the sidebar, not a `_tabs` file) instead of near the front of the sidebar.
 
 For context, WENIVLOG used flat `menu/` pages:
-```
+```text
 menu/about.md
 menu/contact.md (with CV PDF)
 menu/challenge.md
@@ -317,10 +317,13 @@ menu/blog.md
 
 Chirpy instead uses `_tabs/` with `order:`-based front matter, so the layout doesn't map over directly.
 
-### Analysis
+### Root Cause
 - Chirpy ships default `_tabs/` pages — CATEGORIES, TAGS, ARCHIVES, and ABOUT (rendered in ascending `order:`); HOME is hardcoded in the sidebar, not a `_tabs` file
 - Custom pages go in `_tabs/` with `order:` field
 - Each tab needs `icon:` and `title:` (or filename determines title)
+
+**Initial Order Issue:**
+Set About to `order: 4`, Contact to `order: 5`, but this pushed them after all default tabs.
 
 ### Solution
 Migrated menu pages to `_tabs/`:
@@ -347,10 +350,7 @@ order: 2
 ...
 ```
 
-**Initial Order Issue:**
-Set About to `order: 4`, Contact to `order: 5`, but this pushed them after all default tabs.
-
-**Refined:** 
+**Final order:**
 - Removed unnecessary CV/Contact page (too formal for tech blog)
 - Set About to `order: 1` (first custom tab)
 - Set Challenge to `order: 2`
@@ -358,7 +358,7 @@ Set About to `order: 4`, Contact to `order: 5`, but this pushed them after all d
 
 **Lesson:** Lower `order` values appear first. HOME is special and always first.
 
-## Problem 5: Author Attribution
+## Problem 5: Posts Show Different Authors
 
 ### Symptom
 During the initial four-post migration, posts showed different authors:
@@ -396,7 +396,7 @@ social:
   name: Seoultech  # ← Default author
 ```
 
-This does **not** mean every later post must contain `author:`. The current archive includes both explicit `seoultech` posts and posts that intentionally use the site fallback.
+This does **not** mean every later post must contain `author:`.
 
 **Lesson:** Decide on an attribution strategy early. Keep explicit author IDs synchronized with `_data/authors.yml`, and document when omission means the site-wide fallback.
 
@@ -404,7 +404,7 @@ This does **not** mean every later post must contain `author:`. The current arch
 
 ### Final Site Structure
 
-```
+```text
 scitechblog/
 ├── _posts/
 │   ├── 2024-11-12-tauri-m1-mac-setup.md
@@ -433,7 +433,7 @@ scitechblog/
 ### Site Features
 
 **Navigation:**
-```
+```text
 HOME → ABOUT → CHALLENGE → CATEGORIES → TAGS → ARCHIVES
 ```
 
@@ -450,7 +450,8 @@ HOME → ABOUT → CHALLENGE → CATEGORIES → TAGS → ARCHIVES
 - Responsive design
 - SEO optimization
 
-![Final Site](/assets/img/migration/final-site.webp)
+![Home page of the migrated site with the Contact tab still in the sidebar](/assets/img/migration/final-site.webp)
+_This screenshot still shows the Contact tab, and the default tabs before About._
 
 ### Deployment Metrics
 
@@ -458,46 +459,29 @@ HOME → ABOUT → CHALLENGE → CATEGORIES → TAGS → ARCHIVES
 - **GitHub Actions:** Automated for qualifying pushes to the configured deployment branches, except paths excluded by `paths-ignore`
 - **Availability:** Not measured by the build workflow; a successful deployment is not evidence of 100% uptime
 - **Manual Intervention:** No manual publish step after the initial setup for successful workflow runs
+- **Migration Time:** approximately 2 hours, including troubleshooting
 
-## Key Takeaways
+### Before vs After
+- Manual deployment → Automated GitHub Actions
+- No search → Built-in search
+- No dark mode → Theme switching
+- Custom navigation code → Built-in tab system
+- JavaScript rendering → Static HTML
 
-1. **Repository Choice Matters**
-   - Use Chirpy Starter for new blogs
-   - Use the theme repository when developing Chirpy itself
-   - If a blog vendors the full theme source, pin it coherently with the gem and frontend build rather than partially upgrading one layer
+## What Didn't Work / Limitations
 
-2. **Conventional Commits**
-   - Always review CI/CD requirements
-   - Use proper commit message format
-   - Understand commitlint if enforced
-
-3. **GitHub Pages Configuration**
-   - Verify deployment source setting
-   - Match workflow to deployment method
-   - Test deployment in a staging branch first
-
-4. **Content Migration Strategy**
-   - Plan front matter structure early
-   - Batch process similar content
-   - Maintain backup of original content
-
-5. **Navigation Design**
-   - Simplify menu for focused content
-   - Consider if CV/contact pages are necessary
-   - Use `order:` field strategically
+- Availability still needs independent monitoring; GitHub Actions only reports whether a build and deployment job completed.
+- The cause of the build failure in Problem 2 is not established: replacing the Gemfile made the build pass, but it did not prove the original root cause.
 
 ## Conclusion
 
 Migrating from WENIVLOG to Jekyll Chirpy took approximately 2 hours, including troubleshooting. The main challenges were understanding Jekyll's conventions, debugging GitHub Actions workflows, and adapting to Conventional Commits requirements.
 
-The result is an automated static-site publishing workflow with better developer experience and built-in features that would have required custom development in WENIVLOG. Availability still needs independent monitoring; GitHub Actions only reports whether a build and deployment job completed.
+1. Use Chirpy Starter for a new blog and the theme repository for work on Chirpy itself. A blog that vendors the full theme source should pin it with the gem and the frontend build instead of upgrading one layer alone.
+2. Check the repository's CI/CD requirements, such as the commit message format that commitlint enforces, before you push. The GitHub Pages deployment source must match the workflow method.
+3. Keep the original blog as a backup for rollback. Lower `order:` values appear first in the sidebar, and HOME is always first.
 
-**Before vs After:**
-- Manual deployment → Automated GitHub Actions
-- No search → Built-in search
-- No dark mode → Theme switching
-- Custom navigation code → Built-in tab system
-- JavaScript rendering → Static HTML (faster)
+The result is an automated static-site publishing workflow with better developer experience and built-in features that would have required custom development in WENIVLOG.
 
 ## Resources
 
@@ -506,3 +490,4 @@ The result is an automated static-site publishing workflow with better developer
 - [GitHub Pages Documentation](https://docs.github.com/en/pages)
 - [Conventional Commits Specification](https://www.conventionalcommits.org/)
 - [WENIVLOG Manual Repository](https://github.com/weniv/wenivlog_manual)
+- [Blog Repository (scitechblog)](https://github.com/youngunghan/scitechblog)
