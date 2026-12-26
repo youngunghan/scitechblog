@@ -24,7 +24,7 @@ It was. This post walks through why **pytorch-ignite's default FID** returns a t
 > **Setup.** The model is a multi-stage CLIP-guided GAN trained on an MM-CelebA-HQ subset, on a single RTX 4060 Ti (8 GB). Evaluation uses 510 real and 510 generated images. In a 2048-d feature space, a 510-sample covariance has rank at most 509, so the absolute FID has substantial finite-sample bias. The dataset is licensed, so no generated faces are shown here.
 {: .prompt-info }
 
-## The Symptom: An Impossibly Good FID
+## The Problem: An Impossibly Good FID
 
 - **Expected:** an FID in the literature range (single digits for excellent, tens for mediocre) that tracks sample quality.
 - **Actual:** **FID 0.2423**, while the samples were clearly low quality.
@@ -40,7 +40,7 @@ fid_metric = FID(device=idist.device())   # the bug is hidden in this default
 
 A score of 0.24 implies the two Gaussians FID compares are nearly coincident. The samples said otherwise. So the question is not "why is the model so good" — it is "what is this number actually measuring."
 
-## Root Cause: ignite's Default FID Uses 1000-d Logits, Not 2048-d pool3
+## Root Cause Analysis: ignite's Default FID Uses 1000-d Logits, Not 2048-d pool3
 
 FID is the Fréchet distance between two Gaussians fit to **Inception features**:
 
@@ -84,7 +84,7 @@ The same-set identity result needs a narrow interpretation. Any deterministic fe
 
 Even with the right extractor, the notebook's comparison was invalid. Its `generate_images_batch(128)` produced all 128 fakes from a **single fixed caption**, then compared them against real images spanning the whole test set. That pits a one-point fake distribution against a broad real distribution (with a real/fake value-range mismatch on top). FID is a distribution-to-distribution distance; the fakes have to be drawn from the **same caption distribution** as the reals, or the number is meaningless before the feature space even enters the picture.
 
-## The Fix: Standard 2048-d FID, Fakes Per Caption
+## The Solution: Standard 2048-d FID, Fakes Per Caption
 
 Use `torchmetrics` with `feature=2048` stated explicitly, accumulate over the whole test set, and condition each fake on its real caption:
 
@@ -131,7 +131,9 @@ Fixing 1000-d logits → 2048-d pool3 aligns the **feature definition** with can
 
 For a non-ImageNet domain like faces, that is another caveat on our number: 164.9 is a historical small-N estimate using the canonical extractor, while KID across repeated draws and an FD-DINOv2 cross-check would provide complementary evidence. Since MS-CLIP-GAN conditions on CLIP text features, a CLIP-based distance may share representation bias; DINOv2 is a more independent second view.
 
-## Conclusion / Key Takeaways
+## Conclusion
+
+**Key Takeaways:**
 
 1. **The feature space is part of FID.** Confirm you are on the 2048-d `pool3` features; a metric library's *default* extractor is not guaranteed to be the standard one (ignite's default is the 1000-d logits).
 2. **A suspiciously tiny FID requires an audit, not celebration.** Verify the extractor, input range, sampling distribution, and accumulator before interpreting it. Published ranges are only diagnostic context unless N and the full pipeline match.
