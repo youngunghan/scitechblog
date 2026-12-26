@@ -14,15 +14,7 @@ mermaid: true
 
 ## Introduction
 
-Recently, I worked on a task to generate **skull masks** from MRI images. The goal was simple:
-- **Exclude** the outermost bright tissue (scalp)
-- **Include** the dark border inside (skull bone)
-
-My first instinct was **U-Net**. But I only had **5 labeled images**—not enough to train a robust model from scratch.
-
-So I went with classical image processing instead. The result looked strong on the provided slices: **IoU 0.9795, Dice 0.9896**.
-
-The important part is the caveat. My first explanation overemphasized an edge-touching scalp rule. A later review showed that, on these 5 slices, no bright connected component touched the image border at all. The baseline still worked, but the score was mainly carried by a simpler path: choose the largest internal bright component, dilate it once with a 26×26 elliptical kernel, then fill holes.
+Recently, I worked on a task to generate **skull masks** from magnetic resonance imaging (MRI) slices. My first instinct was **U-Net**, but I only had **5 labeled images**—not enough to train a robust model from scratch. So I went with classical image processing instead: normalization, Otsu thresholding, connected components, one dilation and hole filling. On the provided slices it reached an **intersection over union (IoU) of 0.9795 and a Dice coefficient of 0.9896**, but the score was mainly carried by a simpler path than the edge-touching scalp rule that I first emphasized.
 
 ---
 
@@ -34,7 +26,7 @@ The dataset consisted of:
 
 The first thing I noticed was the unusual value range of the input images:
 
-```
+```text
 Min: 1.83e-07
 Max: 3.49e-05
 ```
@@ -43,7 +35,27 @@ MRI intensity values are scanner- and reconstruction-dependent arbitrary units, 
 
 ---
 
+## Why Not Deep Learning?
+
+Given that this is a segmentation task, you might wonder why I didn't use U-Net or a similar architecture. Here's my reasoning:
+
+| Criterion | Classical Approach | Deep Learning |
+|:----------|:-------------------|:--------------|
+| **Training Data** | Not needed | typically many hundreds to thousands of images (rough rule of thumb) |
+| **2D Slice Support** | ✅ | ✅ |
+| **External Dependencies** | numpy, opencv, scipy | GPU, large frameworks |
+| **Interpretability** | Each step is clear | Black box |
+| **Internal 5-slice IoU** | 0.98 (5 slices) | Potentially higher with enough data |
+
+With only 5 labeled images, deep learning was simply not an option. However, if a substantially larger labeled set (on the order of thousands of images or more) became available, I would consider training a U-Net for potentially even better results.
+
+---
+
 ## Algorithm Overview
+
+The goal was simple:
+- **Exclude** the outermost bright tissue (scalp)
+- **Include** the dark border inside (skull bone)
 
 After several iterations (more on that later), I settled on this implementation:
 
@@ -87,14 +99,6 @@ The load-bearing path for the reported score was:
 4. dilate it once with a `26×26` elliptical kernel (roughly 13 pixels of radial reach) to include the skull boundary,
 5. fill internal holes.
 
-The snippets below assume these imports:
-
-```python
-import numpy as np
-import cv2
-from scipy import ndimage
-```
-
 ---
 
 ## Step 1: Normalization
@@ -106,19 +110,23 @@ from scipy import ndimage
 ### How It Works
 
 ```python
+import numpy as np
+
+
 def normalize_image(image: np.ndarray) -> np.ndarray:
     img_min = image.min()
     img_max = image.max()
     if img_max == img_min:
         # Flat image: avoid division by zero
         return np.zeros_like(image, dtype=np.uint8)
+    # end if
     img_norm = (image - img_min) / (img_max - img_min)
     img_uint8 = (img_norm * 255).astype(np.uint8)
     return img_uint8
+# end def
 ```
 
-**Before**: Values in range `[1.8e-07, 3.5e-05]`
-**After**: Values in range `[0, 255]`
+**Before**: Values in range `[1.8e-07, 3.5e-05]` → **After**: Values in range `[0, 255]`
 
 ---
 
@@ -128,25 +136,28 @@ def normalize_image(image: np.ndarray) -> np.ndarray:
 
 Binarization converts a grayscale image into a binary image (black and white). Every pixel becomes either 0 (black) or 1 (white) based on a **threshold**.
 
-### The Threshold Selection Problem
+### Why an Automatic Threshold?
 
 If we choose threshold = 100:
-- Pixels ≥ 100 → White (1)
-- Pixels < 100 → Black (0)
+- Pixels > 100 → White (1)
+- Pixels ≤ 100 → Black (0)
 
 But how do we know 100 is the right value? What if 80 or 120 is better?
 
-### Otsu's Algorithm: Automatic Threshold Selection
+### How It Works: Otsu's Algorithm
 
 **Otsu's method** analyzes the histogram and automatically finds the optimal threshold that best separates the two classes (foreground and background).
 
 ```python
+import cv2
+
+# img_uint8: the normalized slice from Step 1
 _, binary = cv2.threshold(img_uint8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 ```
 
 Across these 5 slices, Otsu landed on **threshold = 23** each time (your own data may differ):
 
-```
+```text
 Histogram Distribution:
 
 Count
@@ -159,13 +170,17 @@ Count
     Otsu's optimal split point
 ```
 
-**Interpretation**: Pixels with brightness < 23 are background/skull bone (dark), and pixels ≥ 23 are brain/scalp tissue (bright).
+**Interpretation**: Pixels with brightness ≤ 23 are background/skull bone (dark), and pixels > 23 are brain/scalp tissue (bright).
+
+**Before**: 8-bit values (`uint8`) → **After**: only `0` and `255`, because `cv2.threshold` gets `255` as the maximum value
+
+For details on `cv2.threshold` and Otsu behavior, see the [OpenCV imgproc misc docs](https://docs.opencv.org/4.x/d7/d1b/group__imgproc__misc.html).
 
 ---
 
 ## Step 3: Connected Components: The Intended Rule
 
-### The Intended Rule
+### Why Connected Components?
 
 After binarization, we have bright regions (tissue) and dark regions (background). The intended connected-component rule was:
 
@@ -186,7 +201,7 @@ So in this dataset, connected components mainly provided a stable **largest inte
 
 ### Illustrative Diagram
 
-```
+```text
 MRI Image (Binarized):
 
 ┌─────────────────────────────────┐
@@ -205,9 +220,14 @@ MRI Image (Binarized):
 
 This diagram explains the intended rule. It is **not** what happened in the 5 provided slices, where no bright component touched the border.
 
-### Implementation
+### How It Works
 
 ```python
+import numpy as np
+
+# num_labels and labels: the connected-component labeling of `binary`
+# from Step 2 (the call is not shown).
+# edge_labels starts as an empty set and inner_labels as an empty list.
 for label in range(1, num_labels):
     component = (labels == label)
     
@@ -226,21 +246,25 @@ for label in range(1, num_labels):
     else:
         # Brain candidate: keep for largest-component selection
         inner_labels.append(label)
+    # end if
+# end for
 ```
 
 A quick synthetic sanity check confirmed that a border-touching component is labeled as a scalp candidate. That is useful, but it is not the same as validating the path on real MRI slices.
+
+**Before**: The binary image → **After**: The largest internal bright component
 
 ---
 
 ## Step 4: Morphological Dilation
 
-### The Problem
+### Why Dilate?
 
 After identifying the brain region, we're not done yet. The task requires us to **include the dark border (skull bone)**, not just the brain tissue.
 
 The anatomical structure from outside to inside:
 
-```
+```text
 [Scalp] → [Skull Bone] → [Brain]
  Bright      Dark        Bright
  Remove      Include     Include
@@ -248,11 +272,11 @@ The anatomical structure from outside to inside:
 
 If we only keep the brain region, we miss the skull bone entirely.
 
-### The Solution: Dilation
+### How It Works: Dilation
 
 **Dilation** expands a region according to its structuring element. This implementation applies one `26×26` elliptical kernel, which reaches roughly 13 pixels from the anchor; it does not expand the mask by 26 pixels on every side.
 
-```
+```text
 Before Dilation:          After Dilation (26×26 kernel):
 ┌─────────┐               ┌───────────────┐
 │         │               │███████████████│
@@ -262,6 +286,8 @@ Before Dilation:          After Dilation (26×26 kernel):
 
 The expanded area covers the Skull Bone region!
 ```
+
+**Before**: The brain candidate → **After**: The brain candidate expanded to cover the skull boundary
 
 ### Why a 26×26 Kernel?
 
@@ -287,7 +313,7 @@ The table is the dilation sweep summary. The final all-slice reported score from
 
 After dilation, there might be small holes inside the mask—caused by dark structures within the brain (like ventricles) that were classified as background during binarization.
 
-```
+```text
 Before Filling:           After Filling:
 ┌─────────────┐           ┌─────────────┐
 │█████████████│           │█████████████│
@@ -300,20 +326,30 @@ Before Filling:           After Filling:
    Internal hole
 ```
 
+### How It Works
+
 The skull mask should include the **entire interior** of the skull, so we fill any internal holes:
 
 ```python
+import numpy as np
+from scipy import ndimage
+
+# skull_mask: the dilated mask from Step 4
 skull_mask = ndimage.binary_fill_holes(skull_mask).astype(np.uint8)
 ```
 
+**Before**: The dilated mask, possibly with internal holes → **After**: The skull mask with its interior filled
+
 ---
 
-## Understanding the Metrics
+## Results
 
 ### IoU (Intersection over Union)
 
+In both formulas below, $P$ is the predicted mask and $G$ is the ground truth.
+
 $$
-\text{IoU} = \frac{|\text{Predicted} \cap \text{Ground Truth}|}{|\text{Predicted} \cup \text{Ground Truth}|}
+\text{IoU} = \frac{|P \cap G|}{|P \cup G|}
 $$
 
 - **IoU = 1.0**: Perfect overlap
@@ -324,49 +360,12 @@ Our final all-slice result: **IoU = 0.9795** means the intersection is about 97.
 ### Dice Coefficient
 
 $$
-\text{Dice} = \frac{2 \times |\text{Predicted} \cap \text{Ground Truth}|}{|\text{Predicted}| + |\text{Ground Truth}|}
+\text{Dice} = \frac{2\,|P \cap G|}{|P| + |G|}
 $$
 
 Our result, **Dice = 0.9896**, is high overlap on these five tuned slices; it is not an external-validation result.
 
-### A Note on Validation Limits
-
-These numbers come from just 5 slices, and the dilation size was selected on the same small set. So the result describes how the pipeline fits this provided sample, not how it would generalize.
-
-There is one more important limit: the scalp-candidate removal path was not exercised because the edge-touching bright component count was zero for every slice. Real deployment would need external validation on unseen scans, 3D/volume-level splits (so slices from the same volume don't leak between tuning and evaluation), and samples where border-touching scalp candidates actually occur. For details on `cv2.threshold` and Otsu behavior, see the [OpenCV imgproc misc docs](https://docs.opencv.org/4.x/d7/d1b/group__imgproc__misc.html).
-
----
-
-## The Development Journey
-
-I didn't arrive at this solution immediately. Here's my iteration history:
-
-| Version | Approach | IoU | Issue |
-|:--------|:---------|:----|:------|
-| v1 | Otsu + Largest Component | 0.73 | Skull bone not included |
-| v2 | Flood Fill from Edges | 0.82 | Border handling was unstable |
-| v3-v4 | Various Thresholds | 0.54 | Made it worse |
-| v5 | Connected Components + Dilation | 0.96 | Stable brain seed + skull-boundary coverage |
-| v6 | Dilation Kernel Tuning | 0.97 | Improved |
-| **v7** | **Optimized Dilation (26×26 kernel)** | **0.98** | **Final** |
-
-The useful shift in v5 was not that the edge branch proved itself on this dataset. It was that connected components gave a stable bright brain candidate, and dilation expanded that candidate far enough to cover the dark skull boundary.
-
----
-
-## Why Not Deep Learning?
-
-Given that this is a segmentation task, you might wonder why I didn't use U-Net or a similar architecture. Here's my reasoning:
-
-| Criterion | Classical Approach | Deep Learning |
-|:----------|:-------------------|:--------------|
-| **Training Data** | Not needed | typically many hundreds to thousands of images (rough rule of thumb) |
-| **2D Slice Support** | ✅ | ✅ |
-| **External Dependencies** | numpy, opencv, scipy | GPU, large frameworks |
-| **Interpretability** | Each step is clear | Black box |
-| **Internal 5-slice IoU** | 0.98 (5 slices) | Potentially higher with enough data |
-
-With only 5 labeled images, deep learning was simply not an option. However, if a substantially larger labeled set (on the order of thousands of images or more) became available, I would consider training a U-Net for potentially even better results.
+The post includes neither the five slices nor an evaluation script, so a reader cannot recompute these scores, the dilation table in Step 4 or the IoU values in the development history from it.
 
 ---
 
@@ -376,7 +375,7 @@ As part of the project, I also planned for processing 100,000 images within 2 we
 
 ### Performance Estimate, Not an End-to-End Benchmark
 
-The measured kernel time on the five provided slices was about **16.6 ms/image** in one process. The larger numbers below are arithmetic projections, not measurements on 100,000 files:
+The measured kernel time on the five provided slices was about **16.6 ms/image** in one process. This post does not list the library versions or the CPU of the 16.6 ms measurement, and it gives no command that repeats it. The larger numbers below are arithmetic projections, not measurements on 100,000 files:
 
 | Quantity | Value | Evidence level |
 |:-------|:------|:---------------|
@@ -425,6 +424,7 @@ if __name__ == '__main__':
     images = np.load(input_path, mmap_mode='r')
     if images.ndim != 3:
         raise ValueError(f'expected (N, H, W), got {images.shape}')
+    # end if
 
     masks = np.lib.format.open_memmap(
         output_path,
@@ -445,9 +445,37 @@ if __name__ == '__main__':
     # end with
 
     masks.flush()
+# end if
 ```
 
-This design keeps the input and output on disk, sends integer indices to workers instead of pickling full `float32` slices, and writes each returned mask immediately. Memory stays bounded by the memmap page cache, worker state, and a small number of in-flight masks rather than scaling with all 100,000 images.
+This design keeps the input and output on disk, sends integer indices to workers instead of pickling full `float32` slices, and writes each returned mask immediately. Memory stays bounded by the memmap page cache, worker state, and a small number of in-flight masks rather than scaling with all 100,000 images, as long as the parent writes the masks as fast as the workers return them: `imap_unordered` itself [puts no limit on finished results that wait](https://github.com/python/cpython/blob/v3.13.12/Lib/multiprocessing/pool.py#L837-L915).
+
+---
+
+## What Didn't Work / Limitations
+
+The important part of the result is the caveat. My first explanation overemphasized an edge-touching scalp rule. A later review showed that, on these 5 slices, no bright connected component touched the image border at all. The baseline still worked, but the score was mainly carried by a simpler path: choose the largest internal bright component, dilate it once with a 26×26 elliptical kernel, then fill holes.
+
+### A Note on Validation Limits
+
+The IoU and Dice scores come from just 5 slices, and the dilation size was selected on the same small set. So the result describes how the pipeline fits this provided sample, not how it would generalize.
+
+There is one more important limit: the scalp-candidate removal path was not exercised because the edge-touching bright component count was zero for every slice. Real deployment would need external validation on unseen scans, 3D/volume-level splits (so slices from the same volume don't leak between tuning and evaluation), and samples where border-touching scalp candidates actually occur.
+
+### The Development Journey
+
+I didn't arrive at this solution immediately. Here's my iteration history:
+
+| Version | Approach | IoU | Issue |
+|:--------|:---------|:----|:------|
+| v1 | Otsu + Largest Component | 0.73 | Skull bone not included |
+| v2 | Flood Fill from Edges | 0.82 | Border handling was unstable |
+| v3-v4 | Various Thresholds | 0.54 | Made it worse |
+| v5 | Connected Components + Dilation | 0.96 | Stable brain seed + skull-boundary coverage |
+| v6 | Dilation Kernel Tuning | 0.97 | Improved |
+| **v7** | **Optimized Dilation (26×26 kernel)** | **0.98** | **Final** |
+
+The useful shift in v5 was not that the edge branch proved itself on this dataset. It was that connected components gave a stable bright brain candidate, and dilation expanded that candidate far enough to cover the dark skull boundary.
 
 ---
 
@@ -459,3 +487,9 @@ This design keeps the input and output on disk, sends integer indices to workers
 3. **A code path can exist without being validated.** Here, scalp-candidate removal was implemented, but the provided slices never triggered it.
 
 Not every problem needs deep learning, but every strong-looking number needs a careful account of what was actually tested.
+
+## Resources
+
+- [OpenCV imgproc misc docs](https://docs.opencv.org/4.x/d7/d1b/group__imgproc__misc.html): `cv2.threshold` and Otsu behavior
+
+This post provides no link to a repository of its code, and `create_skull_mask` is not included. The stack (NumPy, OpenCV and SciPy) and the snippets are the reproduction cues.
