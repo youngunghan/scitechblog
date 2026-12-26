@@ -17,18 +17,20 @@ author: seoultech
 > For a **Korean version** of this review, please visit the **[OUTTA AI Tech Blog](https://blog.outta.ai/339)**.
 {: .prompt-info }
 
-> **Update (2026-12).** The detection figure showed how much data gets flagged, not model performance; the paper's removal test and Table 5 replace it, and the claims about detectors are now narrower. CNN/DM ROUGE keeps rising only under ground-truth contamination. The repetition chart is redrawn from the paper's numbers, and the paper's GPT-2-large test and standard deviations are added.
+> **Update (2026-12).** The detection figure showed how much data gets flagged, not model performance; the paper's removal test and Table 5 replace it, and the claims about detectors are now narrower. On CNN And Daily Mail (CNN/DM), [ROUGE (Recall-Oriented Understudy for Gisting Evaluation)](https://aclanthology.org/W04-1013.pdf) keeps rising only under ground-truth contamination. The repetition chart is redrawn from the paper's numbers, and the paper's GPT-2-large test and standard deviations are added.
 {: .prompt-info }
 
+---
+
 ## Why I Read This Paper
-With LLMs pouring out these days, you might have suspected at least once, "Is this model's performance real?" Often, benchmark scores are high, but the actual usability is poor. This paper directly investigates one of the causes: **"Data Contamination."**
+With Large Language Models (LLMs) pouring out these days, you might have suspected at least once, "Is this model's performance real?" Often, benchmark scores are high, but the actual usability is poor. This paper directly investigates one of the causes: **"Data Contamination."**
 
 What was particularly interesting was that they measured the impact by mixing contaminated data on purpose while training the model **"From Scratch."** This is a very different approach from the LLM reports, which check a finished model on the clean or contaminated part of an evaluation set. It was very impressive because it showed with clear data why we shouldn't blindly trust LLM performance evaluations.
 
 ---
 
 ## Introduction
-The exceptional performance of Large Language Models (LLMs) is often attributed to model scale and data size. However, a critical question remains: **Are these models actually learning, or are they just memorizing the test data?**
+The exceptional performance of LLMs is often attributed to model scale and data size. However, a critical question remains: **Are these models actually learning, or are they just memorizing the test data?**
 
 This paper investigates **Data Contamination**, where evaluation data leaks into the pre-training corpus. Unlike previous studies that analyze contamination post-hoc, this research takes a **"pre-training level analysis"** approach, training GPT-2 models from scratch with controlled amounts of contamination to measure its direct impact.
 
@@ -37,22 +39,29 @@ LLM reports such as those for GPT-3, PaLM, and LLaMA-2 typically check contamina
 
 ---
 
-## Data Contamination Types
+## Method
+
+### 1. Two Types of Contamination
 The authors distinguish between two types of contamination:
 1.  **Text Contamination**: Only the input text of the evaluation samples is present in the pre-training data.
 2.  **Ground-truth Contamination**: The input text, prompt, and the *correct answer* (ground truth) are all present. This is a more severe form of leakage that previous studies often overlooked.
+
+### 2. Pre-training Level Analysis
+The main experiments train GPT-2-small (124M parameters) from scratch on 1.95M documents of the Pile, 3.3B tokens (Sec. 3.1 of the paper). What varies is the corpus: the original one is compared with a text-contaminated and a ground-truth-contaminated version (Sec. 4). Each of these three models is pre-trained under three random seeds (Table 2 of the paper).
 
 ## Experiments & Findings
 
 ### 1. Impact on Performance
 For generation-style tasks, **Ground-truth Contamination** tends to have a larger impact on performance than simple Text Contamination. SST-2, a classification task, goes the other way: there, Text Contamination yields the higher score. The authors' hypothesis is that text classification depends mostly on understanding the input text, so prompts and labels matter less. They might even add noise, because SST-2 inputs are short and the model is sensitive to prompt format.
 
+SST-2 and MMLU are scored by accuracy in percent, SQuAD V1 by the F1 score of the token overlap between the model's answer and the ground truth (GT), and CNN And Daily Mail in the table below by ROUGE-1 (Sec. 3.2 of the paper).
+
 | Dataset | Metric | Original | Text Contam. | GT Contam. |
 | :--- | :---: | :---: | :---: | :---: |
-| **SST-2** | Acc (%) | 48.34 ± 2.32 | **54.89 ± 0.80** | 51.02 ± 0.35 |
-| **SQuAD** | F1 | 9.07 ± 0.19 | 9.78 ± 0.12 | **11.45 ± 0.58** |
-| **CNN/DM** | ROUGE-1 | 24.76 ± 1.33 | 26.84 ± 0.45 | **28.80 ± 0.08** |
-| **MMLU** | Acc (%) | 22.87 ± 0.09 | 23.03 ± 0.05 | **23.13 ± 0.09** |
+| **SST-2** | Accuracy | 48.34 ± 2.32 | **54.89 ± 0.80** | 51.02 ± 0.35 |
+| **SQuAD V1** | F1 Scores | 9.07 ± 0.19 | 9.78 ± 0.12 | **11.45 ± 0.58** |
+| **CNN And Daily Mail** | ROUGE-1 | 24.76 ± 1.33 | 26.84 ± 0.45 | **28.80 ± 0.08** |
+| **MMLU** | Accuracy | 22.87 ± 0.09 | 23.03 ± 0.05 | **23.13 ± 0.09** |
 
 _Table 1: Performance comparison, mean ± standard deviation over three training runs (numbers from Tables 2 and 3 of the paper). Ground-truth contamination boosts performance most clearly in generation tasks such as SQuAD and CNN/DM, whereas for the SST-2 classification task text contamination has the larger effect. The SST-2 ground-truth gain (2.7 points) is only about one baseline standard deviation, and the MMLU differences are under 0.3 points._
 
@@ -74,7 +83,7 @@ The second test splits the evaluation samples by their share of contaminated tok
 | Model | Clean | Not Clean | Not Dirty | Dirty |
 | :--- | :---: | :---: | :---: | :---: |
 | Original | 9.09 | 9.61 | 9.59 | 9.24 |
-| GT Contam. | 9.92 | 11.39 | 11.37 | 10.21 |
+| **GT Contam.** | 9.92 | 11.39 | 11.37 | 10.21 |
 
 _Table 2: SQuAD F1 by contamination group (numbers from the paper, Table 5)._
 
