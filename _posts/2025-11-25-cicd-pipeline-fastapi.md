@@ -12,7 +12,7 @@ image:
 
 ## Introduction
 
-This post documents my experience building an automated CI/CD pipeline for a FastAPI application. The goal was simple: push code to GitHub, and it automatically deploys to AWS EC2. What seemed straightforward turned into a multi-hour debugging session that taught me valuable lessons about Docker, async/sync database drivers, and SSH authentication.
+This post documents my experience building an automated CI/CD pipeline for a FastAPI application. The goal was simple: push code to GitHub, and it automatically deploys to AWS EC2. What seemed straightforward turned into a multi-hour debugging session that taught me valuable lessons about Docker, async/sync database drivers, and SSH authentication. After the observed issues were resolved, the deployment completed and the application responded, with an observed end-to-end time of under 4 minutes for this small image and host.
 
 > **Historical scope (2025-11-25):** The examples below reconstruct the first working deployment, where MySQL ran in the same Compose project and the app was exposed on port 8000. Wapang (the seminar project this pipeline deploys) later moved to an external MySQL RDS database and an nginx/certbot HTTPS stack on ports 80/443. Treat this post as a troubleshooting record; continue with [the HTTPS deployment post]({% post_url 2025-12-02-secure-https-cicd-fastapi %}) for the later topology.
 {: .prompt-warning }
@@ -171,12 +171,10 @@ The workflow uses a commit-SHA tag, explicitly forwards `IMAGE` and `IMAGE_TAG` 
 
 The remote `docker pull` also assumes that the image is public or that EC2 already has a scoped registry credential. Logging in on the GitHub-hosted build runner does not authenticate the separate EC2 Docker daemon.
 
-Despite the historical "CI/CD" name, the original workflow only built and deployed. A complete pipeline should run the test suite in a separate job and make `build` depend on it. Current Wapang later added that pytest gate; it is intentionally not back-projected into this dated troubleshooting snapshot.
-
 ## Problem 1: Missing Database Container
 
 ### Symptom
-```
+```text
 sqlalchemy.exc.OperationalError: (MySQLdb.OperationalError) 
 (2003, "Can't connect to MySQL server on 'db'")
 ```
@@ -195,13 +193,13 @@ Added MySQL service to `docker-compose.yaml` with:
 ## Problem 2: Alembic Async Driver Issue
 
 ### Symptom
-```
+```text
 sqlalchemy.exc.MissingGreenlet: greenlet_spawn has not been called; 
 can't call await_only() here
 ```
 
 ### Root Cause
-The application correctly uses `aiomysql` (async driver) for runtime database operations. My Alembic `env.py`, however, was the default **synchronous** template, which calls `connectable.connect()` directly and therefore cannot drive an async (`+aiomysql`) URL. (Alembic *can* run migrations asynchronously — see its [asyncio cookbook recipe](https://alembic.sqlalchemy.org/en/latest/cookbook.html#using-asyncio-with-alembic) — but that requires an async-aware `env.py`, which I did not have here.)
+The application correctly uses `aiomysql` (async driver) for runtime database operations. My Alembic `env.py`, however, was the default **synchronous** template, which calls `connectable.connect()` directly and therefore cannot drive an async (`+aiomysql`) URL. SQLAlchemy raises [`MissingGreenlet`](https://docs.sqlalchemy.org/en/20/errors.html#missinggreenlet) when a call to an async driver starts outside the greenlet context that its asyncio classes usually set up. (Alembic *can* run migrations asynchronously — see its [asyncio cookbook recipe](https://alembic.sqlalchemy.org/en/latest/cookbook.html#using-asyncio-with-alembic) — but that requires an async-aware `env.py`, which I did not have here.)
 
 ### Analysis
 Looking at the error stack trace:
@@ -216,7 +214,12 @@ Alembic's `env.py` was trying to create a synchronous connection using an async 
 Modified `alembic/env.py` to force synchronous driver during migrations:
 
 ```python
+from alembic import context
+from sqlalchemy import create_engine, pool
 from wapang.database.settings import DB_SETTINGS
+
+config = context.config
+# This excerpt assumes target_metadata is already defined in env.py.
 
 # Force sync driver for Alembic
 sync_url = DB_SETTINGS.url.replace("+aiomysql", "+pymysql")
@@ -232,6 +235,9 @@ def run_migrations_online() -> None:
         )
         with context.begin_transaction():
             context.run_migrations()
+        # end with
+    # end with
+# end def
 ```
 
 **Lesson:** Async and sync contexts require different database drivers. With this sync `env.py` setup, a sync URL (`+pymysql`) was needed even though the app runs on async (`+aiomysql`). If you instead adopt Alembic's [async `env.py` template](https://alembic.sqlalchemy.org/en/latest/cookbook.html#using-asyncio-with-alembic), you can keep the async driver for migrations too.
@@ -239,14 +245,14 @@ def run_migrations_online() -> None:
 ## Problem 3: Missing Authentication Secrets
 
 ### Symptom
-```
+```text
 pydantic_core._pydantic_core.ValidationError: 2 validation errors for AuthSettings
 ACCESS_TOKEN_SECRET: Field required
 REFRESH_TOKEN_SECRET: Field required
 ```
 
 ### Root Cause
-The `.env.prod` file on EC2 was missing authentication-related environment variables that the application validates on startup using Pydantic.
+The `.env.prod` file on EC2 was missing the authentication-related environment variables `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET`, which the application validates on startup using Pydantic.
 
 ### Solution
 Added to `.env.prod`:
@@ -280,19 +286,19 @@ REFRESH_TOKEN_SECRET=your-refresh-token-secret
 ## Problem 4: SSH Key Authentication Failure
 
 ### Symptom
-```
+```text
 ssh: handshake failed: ssh: unable to authenticate, 
 attempted methods [none], no supported methods remain
 ```
 
 ### Root Cause
-The value in `EC2_SSH_KEY` was not a usable private key for the target account. The secret must contain the complete multiline private key whose public counterpart is authorized for `EC2_USER`; a public key, a `.ppk` file, a truncated PEM/OpenSSH key, or a key for a different EC2 user will all fail authentication.
+The value in `EC2_SSH_KEY` was not a usable private key for the target account. The secret must contain the complete multiline private key whose public counterpart is authorized for `EC2_USER`; a public key, a `.ppk` file, a truncated PEM/OpenSSH key, or a key for a different EC2 user will all fail authentication. The words `attempted methods [none]` say that no key was tried: the client [starts with the method `none`](https://github.com/golang/crypto/blob/v0.17.0/ssh/client_auth.go#L65-L66), and the action [leaves out a key that it cannot parse](https://github.com/appleboy/easyssh-proxy/blob/v1.5.0/easyssh.go#L143-L157). In a test with the client of `appleboy/ssh-action@v1.0.3`, a readable key that the server did not accept gave `[none publickey]` instead.
 
 ### Solution
 I re-entered the full private-key text in GitHub Secrets, preserving its line breaks, and verified that the matching public key was present in the deployment user's `~/.ssh/authorized_keys`. Modern keys may use `OPENSSH PRIVATE KEY`; RSA keys may use `RSA PRIVATE KEY` or the generic PKCS#8 `PRIVATE KEY` envelope, so do not rewrite the header to match this example.
 
 Redacted RSA example:
-```
+```text
 -----BEGIN RSA PRIVATE KEY-----
 MIIEpAIBAAKCAQEAx...
 (multiple lines)
@@ -307,13 +313,13 @@ For a real pipeline, use a dedicated deployment key with the minimum required ac
 ## Problem 5: Docker Permission Denied in CI/CD
 
 ### Symptom
-```
+```text
 permission denied while trying to connect to the Docker daemon socket 
 at unix:///var/run/docker.sock
 ```
 
 ### Root Cause
-The deployment session could not access `/var/run/docker.sock`. SSH does not inherently discard supplementary groups: a **new** SSH login receives the groups configured for that user. The common failure is adding the user with `usermod -aG docker ...` and testing from a session that predates the change, using a different `EC2_USER`, or never confirming that the group update succeeded. `newgrp docker` changes only the current shell and is not a persistent CI configuration step.
+The deployment session could not access `/var/run/docker.sock`. By default that socket [belongs to `root` and is accessible to the members of the `docker` group](https://docs.docker.com/engine/install/linux-postinstall/). SSH does not inherently discard supplementary groups: a **new** SSH login receives the groups configured for that user. The common failure is adding the user with `usermod -aG docker ...` and testing from a session that predates the change, using a different `EC2_USER`, or never confirming that the group update succeeded. `newgrp docker` changes only the current shell and is not a persistent CI configuration step.
 
 ### Solution
 First diagnose the account on EC2, then disconnect and reconnect after any group change:
@@ -368,23 +374,12 @@ The application is now accessible at the deployed endpoint, with Swagger UI show
 - Observed end-to-end time: under 4 minutes for this small image and host
 - These are one-environment observations, not latency or availability guarantees
 
-> **Note:** `docker compose up` may recreate the running app container, so this single-instance deployment can still have a brief interruption. Waiting for health prevents a false success report but does not create zero-downtime. That requires blue-green or rolling deployment with a reverse proxy switching upstreams only after the new instance passes readiness checks.
-{: .prompt-info }
-
 ## Security Considerations
 
 1. **Secrets Management:** Keep secret values out of the repository and logs; GitHub Secrets injects them but does not prevent a script from printing them
 2. **Environment Separation:** Compose-only database bootstrap values live in `.env.compose`; application runtime values live in `.env.prod`, both server-side with restrictive permissions
 3. **SSH Key Security:** Use a dedicated, rotatable deployment key; keep its private half only in GitHub Secrets, and set the host `fingerprint` so that the action checks which server receives the connection
 4. **Network Rules:** The initial direct deployment needed application port 8000, ideally restricted to trusted sources. The current HTTPS topology exposes 80/443 through nginx, restricts SSH, and allows RDS port 3306 only from the application security group—never from the public internet
-
-## Key Takeaways
-
-1. **Database Health Checks:** Always wait for dependencies to be ready before starting dependent services
-2. **Async vs Sync Drivers:** A sync Alembic `env.py` needs a sync driver even when the app uses async; Alembic also supports an async `env.py` if you prefer to keep the async driver
-3. **Environment Documentation:** Maintain example config files to document all required variables
-4. **SSH Authentication:** Preserve the complete private key and verify that it matches the target user
-5. **CI/CD Permissions:** Verify the deployment user's groups and choose an explicit Docker privilege model
 
 ## Operational Notes
 
@@ -394,15 +389,28 @@ A few properties of the corrected example are deliberate:
 - **Conservative pruning:** `docker image prune -f` removes only dangling images, which have no tag. The more aggressive `-af` can delete an unused rollback image.
 - **No blanket `compose down`:** `docker compose up` converges the project without first stopping the database. On a stack with an external RDS database, there is no DB container to manage at all.
 - **Failure propagation:** `set -eu`, `docker compose up --wait`, and the HTTP probe make command, health, and reachability failures fail the Actions step.
-- **Remaining gap:** A failed rollout still needs an explicit rollback command and alerting; health checking alone does not restore the old container.
 
 For a Compose-managed database, target only `app` during routine application rollouts once the stack exists. For the current Wapang RDS topology, keep the external database out of Compose and validate EC2-to-RDS connectivity before migration and startup.
+
+## What Didn't Work / Limitations
+
+Despite the historical "CI/CD" name, the original workflow only built and deployed. A complete pipeline should run the test suite in a separate job and make `build` depend on it. Current Wapang later added that pytest gate; it is intentionally not back-projected into this dated troubleshooting snapshot.
+
+- This is still a single-instance learning deployment: production readiness additionally requires rollback, monitoring, least-privilege access, backups, and a tested recovery procedure.
+- **Remaining gap:** A failed rollout still needs an explicit rollback command and alerting; health checking alone does not restore the old container.
+
+> **Note:** `docker compose up` may recreate the running app container, so this single-instance deployment can still have a brief interruption. Waiting for health prevents a false success report but does not create zero-downtime. That requires blue-green or rolling deployment with a reverse proxy switching upstreams only after the new instance passes readiness checks.
+{: .prompt-info }
 
 ## Conclusion
 
 Building this CI/CD pipeline took significantly longer than expected due to the various issues encountered. However, each problem taught valuable lessons about Docker containerization, database driver compatibility, and deployment automation.
 
-The end result automates the repeated deployment steps and reduces manual error. It is still a single-instance learning deployment: production readiness additionally requires rollback, monitoring, least-privilege access, backups, and a tested recovery procedure.
+1. Wait until a dependency is ready before starting the service that needs it: a Compose-managed database needs persistent storage and a health check that the application waits for. An external database must not be added as a fake local service.
+2. A sync Alembic `env.py` needs a sync driver even when the application uses an async one. Document the variables that the application requires in an example environment file in version control.
+3. Verify the identity and groups of the actual deployment session, and that the complete private key matches that user. Choose an explicit Docker privilege model.
+
+The end result automates the repeated deployment steps and reduces manual error.
 
 ## Resources
 
