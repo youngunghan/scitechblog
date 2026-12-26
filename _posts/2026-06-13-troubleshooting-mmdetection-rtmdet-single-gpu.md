@@ -12,7 +12,7 @@ image:
 
 ## Introduction
 
-RTMDet's paper trains on 8 GPUs. I wanted to fine-tune RTMDet-m on **one RTX 4060 Ti (8 GB)** in WSL2. The model itself fits comfortably — the hard part was getting OpenMMLab's stack to *install and start* on a single, non-distributed setup. What followed was a version-pinning gauntlet: a missing prebuilt wheel, a `pkg_resources` crash, and a `pip` resolver that refuses to install at all — plus a `SyncBN` scare that turned out to be a non-issue. This post records the exact symptoms, root causes, and the pins that ended up working.
+RTMDet's paper trains on 8 GPUs, but I wanted to fine-tune RTMDet-m on **one RTX 4060 Ti (8 GB)** in WSL2. The model itself fits comfortably — the hard part was getting OpenMMLab's stack to *install and start* on a single, non-distributed setup. What followed was a version-pinning gauntlet: a missing prebuilt wheel, a `pkg_resources` crash, and a `pip` resolver that refuses to install at all — plus a `SyncBN` (synchronized batch normalization) scare that turned out to be a non-issue. This post records the exact symptoms, root causes, and the pins that ended up working.
 
 > **Environment (where these reproduce).** WSL2 (Ubuntu) · NVIDIA RTX 4060 Ti 8 GB · CUDA 12.1 · conda env, Python 3.10.20. Verified stack: `torch 2.1.0+cu121`, `torchvision 0.16.0+cu121`, `mmcv 2.1.0`, `mmengine 0.10.7`, `mmdet 3.3.0`, `numpy 1.26.4`, `setuptools 69.5.1`, `opencv-python 4.13.0.92`. Bugs depend on versions — these are the ones I hit. My live env happens to run `opencv-python 4.13.0.92` (fine at runtime), but `opencv-python 4.13` can't be *clean-installed* against `numpy<2` — for a reproducible install pin `opencv-python==4.11.0.86` (Problem 4).
 {: .prompt-info }
@@ -27,12 +27,13 @@ _RTMDet-m itself fit comfortably on an 8 GB card. The brittle part was choosing 
 - **Expected:** `pip install mmcv==2.1.0` drops in a prebuilt binary, like any wheel.
 - **Actual:** With a recent PyTorch (e.g. 2.5.x), pip finds no matching wheel and falls back to **building mmcv from source** — which needs a full CUDA toolkit (`nvcc`), takes many minutes, and frequently fails on a mismatched toolkit.
 - **Reproduction:** Create an env with a newer torch (e.g. 2.5.x), then `pip install mmcv==2.1.0`.
+- **Environment:** see the environment note in the Introduction; this reproduction uses a newer PyTorch than the stack listed there.
 
 ### Root Cause
 
 `mmcv`'s compiled CUDA ops are distributed as **prebuilt wheels indexed per exact `(torch, cuda)` pair**, not as one universal wheel. The index is explicit in the URL:
 
-```
+```text
 https://download.openmmlab.com/mmcv/dist/cu121/torch2.1.0/index.html
 ```
 
@@ -43,6 +44,10 @@ There is a `torch2.1.0` bucket for CUDA 12.1; as of mid-2026 there is **no** `mm
 Pin to the combination that *has* a wheel. For `mmcv 2.1.0`, that sweet spot is **torch 2.1.0 + cu121**, installed from the matching indexes in order:
 
 ```bash
+# Before: with a newer torch (e.g. 2.5.x) pip finds no prebuilt wheel and builds from source
+#   pip install mmcv==2.1.0
+#
+# After:
 # 1) torch from the cu121 wheel index
 pip install torch==2.1.0 torchvision==0.16.0 --index-url https://download.pytorch.org/whl/cu121
 # 2) mmcv from the torch2.1.0/cu121 prebuilt index (NOT plain PyPI)
@@ -115,7 +120,8 @@ The base config really does use `SyncBN` — in `configs/rtmdet/rtmdet_l_8xb32-3
 You *can* set `norm_cfg=dict(type='BN')` explicitly (this project does, and it makes the single-GPU intent obvious), but on modern mmengine it is **optional, not a crash fix**:
 
 ```python
-# configs/helmet_hook/rtmdet_m_helmet_hook.py — explicit, though mmengine would revert SyncBN anyway
+# Before (base config): norm_cfg=dict(type='SyncBN') in backbone, neck and bbox_head
+# After: configs/helmet_hook/rtmdet_m_helmet_hook.py — explicit, though mmengine would revert SyncBN anyway
 model = dict(
     backbone=dict(norm_cfg=dict(type='BN')),
     neck=dict(norm_cfg=dict(type='BN')),
@@ -167,12 +173,12 @@ Pin `opencv-python` to a release that predates the `numpy >= 2` floor:
 
 - **Scale `base_lr` to your batch — the silent one.** RTMDet's base configs set `base_lr=0.004` for a *global batch of 256* (8 GPUs × 32). On one GPU at batch 4 that rate is far too hot — training diverges or just learns poorly, with no error to tip you off. Strict linear scaling would put it near `6.25e-5` (0.004 × 4/256); this project instead used a *tuned* `base_lr=4e-4` — above the linear rule but still ~10× below the base, and stable at batch 4 — plus a lower `num_workers` for a consumer box. It's the one gotcha here that fails *silently*.
 - **`ModuleNotFoundError: No module named 'seaborn'` when plotting curves.** `tools/analysis_tools/analyze_logs.py` does `import seaborn as sns` at the top, so loss-curve plotting needs it even though training doesn't. Fix: `pip install seaborn` (keep it in `requirements.txt`).
-- **`analyze_logs.py ... KeyError: 'bbox_mAP'` when plotting the mAP curve.** The mAP scalar is only logged on validation epochs, so the plot needs the eval interval, and you pass the **bare** key — `bbox_mAP`, not the `coco/bbox_mAP` that checkpointing uses: `plot_curve <run>/<timestamp>/vis_data/scalars.json --keys bbox_mAP --eval-interval 2` (match your `val_interval`). (TensorBoard is the easier route for the mAP curve.)
+- **`analyze_logs.py ... KeyError: 'bbox_mAP'` when plotting the mean average precision (mAP) curve.** The mAP scalar is only logged on validation epochs, so the plot needs the eval interval, and you pass the **bare** key — `bbox_mAP`, not the `coco/bbox_mAP` that checkpointing uses: `plot_curve <run>/<timestamp>/vis_data/scalars.json --keys bbox_mAP --eval-interval 2` (match your `val_interval`). (TensorBoard is the easier route for the mAP curve.)
 - **In the VSCode integrated terminal, `conda activate rtmdet` works but `python` runs the wrong interpreter.** VSCode injects its selected-interpreter path (a `pkgs/python-3.13...` cache) at the front of `PATH`, so `python` resolves there instead of the env. It's a PATH issue, not a broken env. Fix: pick the `rtmdet` interpreter in *Python: Select Interpreter*, or just call the env python directly — `~/miniconda3/envs/rtmdet/bin/python` or `conda run -n rtmdet python`.
 
 ## What 8 GB actually buys you
 
-Once it runs, 8 GB is more than enough for **RTMDet-m fine-tuning at 640×640, batch ≤ 4** (the regime here):
+Once it runs, 8 GB of video memory (VRAM) is more than enough for **RTMDet-m fine-tuning at 640×640, batch ≤ 4** (the regime here):
 
 | Setting | VRAM | Note |
 |---------|------|------|
