@@ -12,7 +12,10 @@ image:
 
 ## Introduction
 
-Beyond the major migration tasks and the visitor counter saga, refining a blog involves solving numerous small but annoying issues. This post details three specific "polishing" problems encountered during the setup of this blog and how they were resolved.
+Beyond the major migration tasks and the visitor counter saga, refining a blog involves solving numerous small but annoying issues. This post details three specific "polishing" problems encountered during the setup of this blog and how they were resolved. The symptoms were a post that did not appear, badges that overlapped, and menu links of the old site that led to 404 pages.
+
+> **Environment:** this post gives no versions for the three incidents. The site's build today is Jekyll 4.4.1 · jekyll-theme-chirpy 7.4.1 · html-proofer 5.2.1 · Ruby 3.3 on GitHub's `ubuntu-latest` runner.
+{: .prompt-info }
 
 > **Update (2026-12).** The diagnostic steps used to include `bundle exec jekyll console`, which is not a built-in Jekyll command; they now use the verbose build log. The conclusion also no longer names future dates as the cause of the missing post. The badge section blamed Markdown for the overlap; the cause is a theme rule that centers each image in a paragraph on its own.
 {: .prompt-info }
@@ -21,6 +24,11 @@ Beyond the major migration tasks and the visitor counter saga, refining a blog i
 
 ### Symptom
 After writing a detailed migration guide, I pushed the changes to GitHub. The build passed, but the post simply **refused to appear** on the homepage or in the archives. It was as if the file didn't exist.
+
+- **Expected:** after a passing build, the post appears on the homepage and in the archives.
+- **Actual:** it did not appear there.
+- **Reproduction:** the incident record gives no reproducible sequence and does not establish the cause.
+- **Environment:** this post gives no versions for the incident; the note in the Introduction names the site's build today.
 
 ### Root Cause
 The original incident record does **not** establish the root cause. Jekyll does hide future-dated posts by default, so I initially suspected the front matter date:
@@ -45,8 +53,8 @@ Keep the log outside the site folder. Jekyll copies files it does not exclude in
 
 In the verbose log, a post that Jekyll found in `_posts` has a `Reading:` line. Two common cases look like this:
 
-- **Future-dated post:** the log also says `Skipping: _posts/... has a future date`, and there is no folder for it in `_site/posts/`. Building with `--future` writes it.
-- **`published: false`:** there is the `Reading:` line but no `Skipping:` line, and again no folder. Building with `--unpublished` writes it.
+- **Future-dated post:** the log also says `Skipping: _posts/... has a future date`, and there is no folder for it in `_site/posts/`. Building with [`--future`](https://jekyllrb.com/docs/configuration/options/) writes it.
+- **`published: false`:** there is the `Reading:` line but no `Skipping:` line, and again no folder. Building with [`--unpublished`](https://jekyllrb.com/docs/configuration/options/) writes it.
 
 Check whether the deploy job ran, the build's branch and commit, YAML parsing, `_posts/YYYY-MM-DD-...` filename, `date` with timezone, `published`/`hidden` flags, and whether `--future` changes the result. Clear `.jekyll-cache` only after preserving the failing state and logs.
 
@@ -66,7 +74,7 @@ Resulted in badges that were either:
 - Overlapping vertically on smaller screens
 
 ### Root Cause
-The cause is the theme, not Markdown. Chirpy wraps an image in a popup link and centers every such link that sits directly in a paragraph, with `left: 50%` and `transform: translateX(-50%)`. Each badge therefore moves by its own amount, which depends on its width, and the gap between two neighbors becomes `whitespace + (left width - right width) / 2`. A badge that is clearly wider than the one before it overlaps it, and a narrower one drifts away. In a rebuild of the old badge rows, TensorFlow (91 px wide) covered the last 7 px of PyTorch (71 px), while C (35 px) stood 19 px away from Python (67 px). The vertical overlap in the list above did not occur in the rebuild. `<img>` tags inside a `<p>` behave exactly like Markdown images.
+The cause is the theme, not Markdown. Chirpy wraps an image in a popup link and centers every such link that sits directly in a paragraph, with `left: 50%` and `transform: translateX(-50%)`. Each badge therefore moves by its own amount, which depends on its width, and the gap between two neighbors becomes `whitespace + (left width - right width) / 2`. A badge that is clearly wider than the one before it overlaps it, and a narrower one drifts away. In a rebuild of the old badge rows, TensorFlow (91 px wide) covered the last 7 px of PyTorch (71 px), while C (35 px) stood 19 px away from Python (67 px). The vertical overlap in the list above did not occur in the rebuild. Line breaks are set before the theme's `left` and `transform` shift a badge, so the shift cannot change where the row wraps ([CSS Transforms](https://www.w3.org/TR/css-transforms-1/#transform-rendering): like a relative offset, a transform does not affect the flow of the surrounding content). `<img>` tags inside a `<p>` behave exactly like Markdown images.
 
 ### Solution
 I switched to raw HTML to control the layout precisely:
@@ -84,7 +92,11 @@ I switched to raw HTML to control the layout precisely:
 
 **Recommended:** wrap the badges in a flex container and control spacing with CSS `gap`. This is more consistent and responsive than chaining `&nbsp;`. Use a `<div>` for the container: in a flex `<p>`, the theme still shifts every badge.
 
-```html
+```markdown
+<!-- Before: Markdown images -->
+![Python](...) ![C](...)
+
+<!-- After: a flex div -->
 <div class="badge-row">
   <img src="..." alt="Python"/>
   <img src="..." alt="C"/>
@@ -100,7 +112,7 @@ I switched to raw HTML to control the layout precisely:
 }
 ```
 
-*Note: To keep Markdown images, give each badge the theme's `normal` class, as in `![Python](...){: .normal }`. It switches the centering off, so the gap is only the whitespace between the badges (about 3 px).*
+*Note: To keep Markdown images, give each badge the theme's [`normal` class](https://chirpy.cotes.page/posts/write-a-new-post/#position), as in `![Python](...){: .normal }`. It switches the centering off, so the gap is only the whitespace between the badges (about 3 px).*
 
 **Lesson:** Look at what the theme does to images before blaming Markdown. For a badge row, use a flex `<div>` with CSS `gap`; chaining `&nbsp;` is only a quick fix.
 
@@ -117,7 +129,7 @@ This was a classic **regression** in the old WENIVLOG configuration.
 
 The current Chirpy repository has no `local_blogMenu.json`. Chirpy builds its sidebar from `_tabs/` front matter and the site's `baseurl`, so searching this repository's history for that legacy JSON fix will not find it.
 
-### Historical Solution
+### Solution (Historical)
 For my old deployment, I re-applied the repository prefix in the JSON configuration. The entries below illustrate the change (`repo-name` stands for the repository). They assume code that requests `download_url` exactly as written. Since [February 2024](https://github.com/weniv/weniv_blog/commit/3b0549f4d5a456c250cb12cb42c8f9b9e8204626), WENIVLOG adds the repository name itself on a deployed site that uses this JSON file, so a newer copy must not have the prefix here.
 
 **Before (my deployment, broken):**
@@ -132,7 +144,7 @@ For my old deployment, I re-applied the repository prefix in the JSON configurat
 { "name": "about.md", "download_url": "/repo-name/menu/about.md" }
 ```
 
-For Jekyll/Chirpy, do not reproduce this with hard-coded JSON links. Set `url` and `baseurl` in `_config.yml`, keep navigation pages in `_tabs/`, and use Jekyll's `relative_url` filter for custom internal links when a template does not already handle the base URL:
+For Jekyll/Chirpy, do not reproduce this with hard-coded JSON links. Set `url` and `baseurl` in `_config.yml`, keep navigation pages in `_tabs/`, and use Jekyll's [`relative_url` filter](https://jekyllrb.com/docs/liquid/filters/) for custom internal links when a template does not already handle the base URL:
 
 {% raw %}
 ```liquid
@@ -144,7 +156,9 @@ For Jekyll/Chirpy, do not reproduce this with hard-coded JSON links. Set `url` a
 
 ## Conclusion
 
-Building a polished tech blog is an iterative process — "it works on my machine" is rarely the end of the story. Key takeaways:
+Building a polished tech blog is an iterative process — "it works on my machine" is rarely the end of the story.
+
+**Key Takeaways:**
 
 1. **Content visibility**: I did not establish why my post was missing. Check what the build read and wrote before blaming the date: future-dated posts (`date`, `timezone`, `future`) are only one of the things that can hide a post.
 2. **Layout**: use a flex `<div>` for multi-image rows like badges, because the theme centers every image in a paragraph on its own.
