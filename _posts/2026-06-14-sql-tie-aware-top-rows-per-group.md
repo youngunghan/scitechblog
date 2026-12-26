@@ -12,9 +12,6 @@ author: seoultech
 mermaid: true
 ---
 
-> **Update (2026-12).** The query did not handle an entity whose measures are all `NULL`. On PostgreSQL and Oracle, `DESC` puts that `NULL` total first, so the entity could be returned as the winner. The added `HAVING` line removes such entities.
-{: .prompt-info }
-
 ## Scope
 
 This note documents a reusable **top-per-group** technique.
@@ -26,7 +23,12 @@ The abstract task is:
 3. rank the aggregated entities inside their group,
 4. return every entity tied at the highest rank.
 
-## Why `MAX()` Alone Is Awkward
+The relation, the columns and the rows are generic placeholders; no specific problem, and no schema or data of one, is shown. The query returns `group_key`, `entity_key` and `aggregate_value`, one row per entity within a group, for every entity tied at rank 1 of its group.
+
+> **Update (2026-12).** The query did not handle an entity whose measures are all `NULL`. On PostgreSQL and Oracle, `DESC` puts that `NULL` total first, so the entity could be returned as the winner. The added `HAVING` line removes such entities.
+{: .prompt-info }
+
+## Why the Pattern: `MAX()` Alone Is Awkward
 
 `MAX(aggregate_value)` can find the winning value for each group, but it does not retain the entity associated with that value. Joining the maximum back to the aggregate is valid, but a window function usually states the intent more directly and makes tie behavior explicit.
 
@@ -122,7 +124,9 @@ The query returns these rows on PostgreSQL 19.0 (`psql` output), and the same th
 
 `a` and `b` tie at 10, because the invalid row of 50 is filtered out before the sum. `g3` has no row, because none of its entities has a non-`NULL` total. Without the `HAVING` line, PostgreSQL returns `d` with a `NULL` total as the only winner of `g1`.
 
-## Why `RANK()`
+## Clause-by-Clause
+
+### Why `RANK()`
 
 The choice of window function defines the tie policy:
 
@@ -143,9 +147,9 @@ ROW_NUMBER() OVER (
 ) AS group_row
 ```
 
-## Query-Phase Details
+### Order of Operations
 
-The filter on source rows belongs before aggregation, because excluded rows must not affect the totals. The rank filter belongs in an outer query or CTE, because a window result is not available to the same query block's `WHERE` clause in portable SQL.
+The filter on source rows belongs before aggregation, because excluded rows must not affect the totals. The rank filter belongs in an outer query or [common table expression (CTE)](https://www.postgresql.org/docs/current/queries-with.html), because a window result is not available to the same query block's `WHERE` clause in portable SQL.
 
 The order of operations is therefore:
 
