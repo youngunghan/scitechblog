@@ -16,11 +16,11 @@ cite: true
 
 ## Introduction
 
-I audited a public PyTorch reimplementation of Sohl-Dickstein et al. 2015, ["Deep Unsupervised Learning using Nonequilibrium Thermodynamics"](https://arxiv.org/abs/1503.03585) (arXiv:1503.03585) -- the paper that introduced the forward/reverse diffusion process DDPM later popularized. The repo's swiss-roll toy demo trained fine. Its MNIST path did not: validation loss oscillated in a tight band, 0.9424-0.9426, for thousands of batches, and stayed there.
+I audited a public PyTorch reimplementation of Sohl-Dickstein et al. 2015, ["Deep Unsupervised Learning using Nonequilibrium Thermodynamics"](https://arxiv.org/abs/1503.03585) (arXiv:1503.03585) -- the paper that introduced the forward/reverse diffusion process that [Denoising Diffusion Probabilistic Models (DDPM)](https://arxiv.org/abs/2006.11239) later popularized.
 
-That number looks like convergence if you only watch it decrease and then flatten. It is not. **0.9425 is the analytic negative log-likelihood of the best constant two-scalar Gaussian fit to the data** -- a model with two learnable numbers, a mean and a standard deviation, and nothing else. The network being trained had 329,452,500 parameters. It scored no better than a constant.
+On MNIST, the reimplementation's 329,452,500-parameter network scored no better than the best constant two-scalar Gaussian, and one confirmed defect is that the forward posterior $q(x^{(t-1)} \mid x^{(t)}, x^{(0)})$ -- the term the paper's entire training loss is built from -- appeared **nowhere** in the image-model code path.
 
-One confirmed defect: the forward posterior $q(x^{(t-1)} \mid x^{(t)}, x^{(0)})$ -- the term the paper's entire training loss is built from -- appeared **nowhere** in the image-model code path. The swiss-roll demo was a separate, correct implementation that didn't even import the image model. This post walks through the loss curve that started the audit, what was actually in the code instead of the paper's math, and what happened after fixing it: the denoiser demonstrably works on a reconstruction test, but full unconditional MNIST generation still produces speckle. A diagnostic ladder across easier datasets is used to tell "still broken" from "genuinely hard problem" apart.
+This post walks through the loss curve that started the audit, what was actually in the code instead of the paper's math, and what happened after fixing it: the denoiser demonstrably works on a reconstruction test, but full unconditional MNIST generation still produces speckle. A diagnostic ladder across easier datasets is used to tell "still broken" from "genuinely hard problem" apart.
 
 > **Setup.** Single RTX 4060 Ti (8 GB), conda env from the repo's own `environment.yml` (Python 3.9.23, PyTorch 2.5.1). $T=1000$ diffusion steps, $\beta_t = 1/\mathrm{linspace}(T, 2, T)$, the baseline line of the reference code (the full reference code also adds a floor, so its own first step starts at about 0.0020). Full hardware/software/config table is in [Results](#results).
 {: .prompt-info }
@@ -29,6 +29,10 @@ One confirmed defect: the forward posterior $q(x^{(t-1)} \mid x^{(t)}, x^{(0)})$
 {: .prompt-info }
 
 ## Challenge 1: The Plateau That Was a Baseline
+
+The repo's swiss-roll toy demo trained fine. Its MNIST path did not: validation loss oscillated in a tight band, 0.9424-0.9426, for thousands of batches, and stayed there.
+
+That number looks like convergence if you only watch it decrease and then flatten. It is not. **0.9425 is the analytic negative log-likelihood (NLL) of the best constant two-scalar Gaussian fit to the data by maximum likelihood (ML)** -- a model with two learnable numbers, a mean and a standard deviation, and nothing else. The network being trained had 329,452,500 parameters. It scored no better than a constant.
 
 The first tell should have been obvious in hindsight: a validation loss that stops moving isn't necessarily a converged model -- it can also be a model that is doing no better than the cheapest constant answer available. The way to tell the two apart is to compute what that cheapest constant answer actually costs, and check whether the plateau matches it.
 
@@ -71,9 +75,9 @@ The plateau sits within about 0.0001 of the two-scalar row. A 329,452,500-parame
 
 ## Challenge 2: Reading the Reference Line by Line
 
-A matching plateau is a symptom, not a diagnosis. To find the cause, I pulled the [original Theano reference implementation](https://github.com/Sohl-Dickstein/Diffusion-Probabilistic-Models) the paper's authors published and diffed it against the audited repo's image-model path, term by term.
+A matching plateau is a symptom, not a diagnosis. To find the cause, I pulled the [original Theano reference implementation](https://github.com/Sohl-Dickstein/Diffusion-Probabilistic-Models) the paper's authors published and diffed it against the audited repo's image-model path, term by term. The swiss-roll demo was a separate, correct implementation that didn't even import the image model.
 
-The paper's training objective is a KL divergence between the model's predicted reverse-step Gaussian and the **true forward posterior** $q(x^{(t-1)} \mid x^{(t)}, x^{(0)})$ -- the distribution you get by conditioning the forward noising process on both endpoints. Everything downstream depends on that posterior being computed and fed into the loss. (For the full derivation of this bound -- why it's a lower bound on the log-likelihood, and why the training sum starts at $t=2$ -- see [the companion paper review]({% post_url 2026-07-22-review-diffusion-probabilistic-models %}).) Here is the reference, `model.py`, doing exactly that:
+The paper's training objective is a Kullback-Leibler (KL) divergence between the model's predicted reverse-step Gaussian and the **true forward posterior** $q(x^{(t-1)} \mid x^{(t)}, x^{(0)})$ -- the distribution you get by conditioning the forward noising process on both endpoints. Everything downstream depends on that posterior being computed and fed into the loss. (For the full derivation of this bound -- why it's a lower bound on the log-likelihood, and why the training sum starts at $t=2$ -- see [the companion paper review]({% post_url 2026-07-22-review-diffusion-probabilistic-models %}).) Here is the reference, `model.py`, doing exactly that:
 
 ```text
 def cost_single_t(self, X_noiseless):
@@ -108,7 +112,7 @@ had no counterpart anywhere in the image code. Diffing further turned up seven d
 | 3 | `sigma = sqrt(beta_reverse)`, a learned sigmoid-parameterized variance | `sigma = exp(logsigma).clamp(min=sqrt(beta_t))` behind a trailing `tanh` that floors sigma at $e^{-1}=0.3679$ -- while $\sqrt{\beta_t}$ ranges only 0.100-0.224, so the clamp is dead code, never binding |
 | 4 | baseline `beta = 1./linspace(T, 2, T)` -> $\beta_0=0.001$, $\beta_{T-1}=0.5$ | `beta = linspace(0.01, 0.05, 1000)`, driving $\bar\alpha_T$ (the cumulative signal-retention product $\bar\alpha_t = \prod_{s=1}^{t}(1-\beta_s)$) to $5.5\times10^{-14}$ -- 79% of trained timesteps had $\sqrt{\bar\alpha_t} < 0.1$ |
 | 5 | `t = floor(uniform(low=1, high=T))` -- every timestep from 1 trainable | An invented `min_t=100` excluded $t=0..99$ from training entirely -- no counterpart in paper or reference |
-| 6 | Reverse loop runs `t = T-1 ... 0`, noise added at every step down to the final noise-free branch | Sampler truncated at `t=min_t`; the noise-free final branch was unreachable dead code |
+| 6 | Reverse loop runs `t = T-1 ... 1`, noise added at every step | Sampler truncated at `t=min_t`; the noise-free final branch was unreachable dead code |
 | 7 | Linear readout on the predicted mean (no output nonlinearity) | An added `sigmoid`/`tanh`-style activation squashed the mean prediction -- established by code comparison, not a quotable line |
 
 The sampler's reverse loop, for reference, is the paper-faithful ancestral chain that this fix has to reproduce down to $t=1$ before the noise-free final step:
@@ -139,7 +143,7 @@ The notebook was faithful -- it computed the KL against the true forward posteri
 
 ## Challenge 3: Fixing It -- Does the Denoiser Actually Work?
 
-With the forward posterior wired in, the correct KL loss, the reference code's baseline beta schedule, and `min_t` removed, the plateau broke: validation loss hit a floor around 0.001 within 3 epochs and stayed there. The reported post-fix runs with a known size also used a different, much smaller network (4,989,396 or 46,405,524 parameters against 329,452,500), so this post cannot separate the effect of the objective from that of the network. The new curve looks much healthier, but **it is not the same number as the 0.9425 plateau, and it should not be read against it.** Defect #1 changed the loss *function*, not just its value: pre-fix, the reported number was a per-pixel NLL of the clean image $x^{(0)}$; post-fix, it is a per-step KL to the forward posterior, which is naturally tiny at the high-SNR timesteps that dominate a random $t$ draw. Two different objectives, two different scales -- on a post whose whole thesis is "numbers eat pipelines," stacking 0.9425 and 0.001 as if they were the same measurement would be exactly the mistake this post is about. Nor is the low post-fix number, by itself, proof of anything about generation quality -- a low **per-step** KL only says the model's one-step reverse prediction is locally accurate. Ancestral sampling chains 999 of those one-step predictions together, and small per-step errors compound over the chain in ways a per-step loss cannot see.
+With the forward posterior wired in, the correct KL loss, the reference code's baseline beta schedule, and `min_t` removed, the plateau broke: validation loss hit a floor around 0.001 within 3 epochs and stayed there. The reported post-fix runs with a known size also used a different, much smaller network (4,989,396 or 46,405,524 parameters against 329,452,500), so this post cannot separate the effect of the objective from that of the network. The new curve looks much healthier, but **it is not the same number as the 0.9425 plateau, and it should not be read against it.** Defect #1 changed the loss *function*, not just its value: pre-fix, the reported number was a per-pixel NLL of the clean image $x^{(0)}$; post-fix, it is a per-step KL to the forward posterior, which is naturally tiny at the high signal-to-noise ratio (SNR) timesteps that dominate a random $t$ draw. Two different objectives, two different scales -- on a post whose whole thesis is "numbers eat pipelines," stacking 0.9425 and 0.001 as if they were the same measurement would be exactly the mistake this post is about. Nor is the low post-fix number, by itself, proof of anything about generation quality -- a low **per-step** KL only says the model's one-step reverse prediction is locally accurate. Ancestral sampling chains 999 of those one-step predictions together, and small per-step errors compound over the chain in ways a per-step loss cannot see.
 
 So the useful next question isn't "did the loss go down" -- it's "does the learned reverse step actually point toward the data." The test: take a real digit, forward-diffuse it to a fixed timestep $t$, then run the **learned reverse chain** from there back to $t=0$, and measure how close the reconstruction is to the original.
 
@@ -149,7 +153,7 @@ So the useful next question isn't "did the loss go down" -- it's "does the learn
 ![Reconstruction diagnostic, 5M model at 100 epochs: three corrupt/reconstruction pairs at t=100, t=300, t=600, and the clean originals, 8 columns each](/assets/img/posts/dpm-mnist-audit/diag-recon100.png)
 _Rows top to bottom: corrupted at t=100, reconstruction at t=100, corrupted at t=300, reconstruction at t=300, corrupted at t=600, reconstruction at t=600, clean originals. Row 2 clearly recovers the digits 7 2 1 0 4 1 4 9 from row-1 noise -- the reverse chain is doing real denoising work, not passing noise through._
 
-| Corruption timestep | Reconstruction MSE, 5M @ 100 epochs |
+| Corruption timestep | Reconstruction mean squared error (MSE), 5M @ 100 epochs |
 |---|---:|
 | constant-mean predictor (Challenge 1's baseline, replayed here: $\sigma^2 = 0.6210^2 = 0.386$) | 0.386 |
 | $t=100$ | 0.050 |
@@ -223,6 +227,8 @@ Three axes are confounded together in this ladder, not just one. **T-sampling re
 
 A second, important caveat: the pixel-histogram summary can be fooled. Salt-and-pepper speckle also produces a low mid-tone fraction, since speckle is itself bimodal (near-black background, near-white specks) even though it looks nothing like a digit. The bg/ink/mid numbers in the table above are a useful *cross-check*, not a substitute for looking at the images -- **the images are the judge, not the statistics**.
 
+**Lesson:** Treat a pixel-histogram summary as a cross-check, not as a substitute for looking at the images: the images are the judge, not the statistics.
+
 ## Challenge 5: A 46M-Parameter Rewrite Didn't Fix It -- And That's Not a Contradiction
 
 Alongside the fidelity fixes, two architectural changes were tried: per-example timestep sampling (raising the number of distinct $t$ values touched per batch of 128 from 1 to a measured 120 -- close to the ~120 the birthday-problem estimate $N(1-e^{-k/N})$ predicts for drawing 128 samples with replacement from ~1000 timesteps), and residual connections to stop signal collapse through a deep stack. Two separate measurements concern the collapse.
@@ -240,6 +246,8 @@ _Full MNIST, 46M model at epoch 15 -- not the same failure mode as the 5M grids:
 
 And it shouldn't be read as a regression either: the 46M run trained for 15 epochs, which at this dataset size is 7,035 gradient steps -- against the 5M run's 46,900 steps over 100 epochs. The 46M model's reconstruction MSE at $t=100$ is 0.197, clearly worse than the 5M model's 0.050, but with 6.7x fewer gradient updates that comparison is confounded by training budget, not evidence the deeper residual architecture denoises worse per step. Both explanations -- "residual connections didn't help" and "the model wasn't trained long enough to show it" -- remain open; this run cannot separate them.
 
+**Lesson:** With 6.7x fewer gradient updates, this run cannot separate "residual connections didn't help" from "the model wasn't trained long enough to show it."
+
 ## Results
 
 | Metric | Value |
@@ -255,11 +263,13 @@ And it shouldn't be read as a regression either: the 46M run trained for 15 epoc
 
 *The pre-fix and post-fix "validation loss" rows are not on the same scale -- Defect #1 (Challenge 2) changed the loss function itself, not just its value; see Challenge 3 for why 0.9425 and 0.001 must not be read as before/after on one curve.*
 
+The analytic row is computed by the code in Challenge 1. This post gives no command for any post-fix number, including those in the run and cost tables below, because the fixes are local, unpushed commits.
+
 **Reproducibility.**
 
-- GPU: NVIDIA GeForce RTX 4060 Ti, 8,188 MiB VRAM, driver 591.86 (single GPU), no fixed seed (the repo has no `--seed` flag).
+- GPU: NVIDIA GeForce RTX 4060 Ti, 8,188 MiB video RAM (VRAM), driver 591.86 (single GPU), no fixed seed (the repo has no `--seed` flag).
 - Env: conda env from the repo's `environment.yml` -- Python 3.9.23, PyTorch 2.5.1, torchvision 0.20.1, TensorBoard 2.21.0, NumPy 2.0.2, SciPy 1.13.1.
-- Diffusion: $T=1000$; $\beta_t = 1/\mathrm{linspace}(T, 2, T)$ (the reference code's baseline line), so $\beta_0 = 0.001$, $\beta_{T-1} = 0.5$. Preprocessing: `ToTensor` + `Normalize((0.5,), (0.5,))` -> $[-1, 1]$. Adam, no LR scheduler.
+- Diffusion: $T=1000$; $\beta_t = 1/\mathrm{linspace}(T, 2, T)$ (the reference code's baseline line), so $\beta_0 = 0.001$, $\beta_{T-1} = 0.5$. Preprocessing: `ToTensor` + `Normalize((0.5,), (0.5,))` -> $[-1, 1]$. Adam, no learning-rate (LR) scheduler.
 
 | Run | Arch | Params | Batch | LR | Epochs (steps) | t regime |
 |---|---|---:|---:|---:|---:|---|
@@ -275,12 +285,35 @@ And it shouldn't be read as a regression either: the 46M run trained for 15 epoc
 | Full 999-step chain, 64 images | 34.2 s / 535 ms per image | 208.7 s / 3,261 ms per image |
 | Peak VRAM, train / sample | 1,301 / 179 MiB | 5,577 / 637 MiB |
 
-The 5M end-to-end `sample(64)` call measured 34.4 s against 34.2 s extrapolated from the per-step reverse cost -- consistent. Observed wall clock including per-epoch validation, sampling, and checkpoint writes: 5M ran 77 epochs in 2h11m38s (102.6 s/epoch; timing logged at epoch 77, training continued to 100, so 100 epochs $\approx$ 2h51m at the same rate); 46M ran 15 epochs in $\approx$3h17m ($\approx$13 min/epoch, 557 MB checkpoint per epoch); disks took 1,161 s over 5,000 steps (232 ms/step); single-"1" took 980 s over 5,000 steps (196 ms/step). Inference is 999 sequential network evaluations -- the 2015 formulation predates DDIM-style step skipping, so there is no shortcut available here.
+The 5M end-to-end `sample(64)` call measured 34.4 s against 34.2 s extrapolated from the per-step reverse cost -- consistent. Observed wall clock including per-epoch validation, sampling, and checkpoint writes: 5M ran 77 epochs in 2h11m38s (102.6 s/epoch; timing logged at epoch 77, training continued to 100, so 100 epochs $\approx$ 2h51m at the same rate); 46M ran 15 epochs in $\approx$3h17m ($\approx$13 min/epoch, 557 MB checkpoint per epoch); disks took 1,161 s over 5,000 steps (232 ms/step); single-"1" took 980 s over 5,000 steps (196 ms/step). Inference is 999 sequential network evaluations -- the 2015 formulation predates [Denoising Diffusion Implicit Models (DDIM)](https://arxiv.org/abs/2010.02502)-style step skipping, so there is no shortcut available here.
+
+The code before the fix is public, on `main` of the audited repository at commit [`76c9adb`](https://github.com/youngunghan/Deep-Unsupervised-Learning-using-Nonequilibrium-Thermodynamics/tree/76c9adb05a331fe15ea206197c15910549fc3bd3). The row "Pre-fix model size" can be checked there. `train.sh` sets 128 hidden channels, 200 layers, one colour channel and ten temporal basis functions (lines 13-17 of that file), and `networks/dpm.py` makes the number of output channels from the last two, `2 × 1 × 10 = 20` (line 120). This checks out that commit:
+
+```bash
+git clone https://github.com/youngunghan/Deep-Unsupervised-Learning-using-Nonequilibrium-Thermodynamics dpm-audit
+cd dpm-audit
+git checkout 76c9adb05a331fe15ea206197c15910549fc3bd3
+```
+
+In the root of that checkout, this counts the parameters of that default network on PyTorch's ["meta" device](https://docs.pytorch.org/docs/2.5/meta.html), where a tensor records only metadata, but no actual data:
+
+```python
+# run in the root of that checkout
+import torch
+from networks.mlp import MLP
+
+# the default network of train.sh, on the "meta" device
+with torch.device("meta"):
+    net = MLP(num_channels=1, num_layers=200, num_output_channels=20,
+              hidden_channels=128, device=torch.device("meta"))
+# end with
+print(f"{sum(p.numel() for p in net.parameters()):,}")  # 329,452,500
+```
 
 ## What Didn't Work / Limitations
 
 - **Full unconditional MNIST generation does not produce recognizable digits**, at any checkpoint tested (5M at epochs 8/40/100; 46M at epoch 15). This is the headline negative result of this audit, not a caveat to it.
-- **The fixes are local, unpushed commits** (local `main` at `960e153`), still unpushed as of December 2026. The [public repo linked below](https://github.com/youngunghan/Deep-Unsupervised-Learning-using-Nonequilibrium-Thermodynamics) still contains the code audited in Challenge 2 -- the seven defects, not the fix. There is currently no way for a reader to clone the corrected version.
+- **The fixes are local, unpushed commits** (local `main` at `960e153`), still unpushed as of December 2026. The [public repo linked below](https://github.com/youngunghan/Deep-Unsupervised-Learning-using-Nonequilibrium-Thermodynamics/tree/76c9adb05a331fe15ea206197c15910549fc3bd3) still contains the code audited in Challenge 2 -- the seven defects, not the fix. There is currently no way for a reader to clone the corrected version.
 - **No fixed seed.** The repo has no `--seed` flag; none of the runs above are bit-reproducible as reported.
 - **The network changed as well as the objective.** The plateau was measured on a 329,452,500-parameter network. The reported post-fix runs with a known size also used a different, much smaller network (4,989,396 and 46,405,524 parameters), so this post cannot separate the effect of the objective from that of the network. The missing posterior is one confirmed defect of the code, not a demonstrated sole reason for the plateau.
 - **At $t=600$, reconstruction MSE (0.620) exceeds the constant-mean trivial baseline (0.386)** -- past that corruption level, the reverse chain currently does worse than emitting nothing. That is a real ceiling on how far into the forward process the denoiser is presently useful, not smoothed over in Results.
@@ -295,14 +328,14 @@ The 5M end-to-end `sample(64)` call measured 34.4 s against 34.2 s extrapolated 
 2. A low per-step loss and a working reconstruction test are necessary but not sufficient for good unconditional generation -- 999 chained sampling steps compound errors a per-step KL cannot see.
 3. When a model partially fails, a difficulty ladder (synthetic shapes -> one class -> the full multimodal target) is a cheap way to tell "still broken" from "genuinely hard," and it's worth running before assuming either.
 
-The reimplementation now trains something close to the right objective, and the denoiser genuinely denoises. It does not yet generate MNIST digits from noise. Both of those are true at once, and the second one is the more important sentence in this post.
+The reimplementation now trains something close to the right objective and the denoiser genuinely denoises, but it does not yet generate MNIST digits from noise, and that last point is the more important one in this post.
 
 ## Resources
 
 - **Companion post** -- [the paper review: what the 2015 paper actually says, read from an implementer's seat]({% post_url 2026-07-22-review-diffusion-probabilistic-models %})
-- **Audited repo (pre-fix, as described in Challenge 2)**: [github.com/youngunghan/Deep-Unsupervised-Learning-using-Nonequilibrium-Thermodynamics](https://github.com/youngunghan/Deep-Unsupervised-Learning-using-Nonequilibrium-Thermodynamics)
+- **Audited repo (pre-fix, as described in Challenge 2)**: [github.com/youngunghan/Deep-Unsupervised-Learning-using-Nonequilibrium-Thermodynamics](https://github.com/youngunghan/Deep-Unsupervised-Learning-using-Nonequilibrium-Thermodynamics/tree/76c9adb05a331fe15ea206197c15910549fc3bd3)
 - **Original notebook** -- 최민서 (Choi Min-seo), [`Deep_Unsupervised_Learning_using_Nonequilibrium_Thermodynamics_mschoi.ipynb`](https://github.com/youngunghan/2025-OUTTA-Gen-AI/blob/main/Reviews/Diffusion/Deep_Unsupervised_Learning_using_Nonequilibrium_Thermodynamics_mschoi.ipynb), `2025-OUTTA-Gen-AI`
 - **Prior review** -- 최민서, ["Deep Unsupervised Learning using Nonequilibrium Thermodynamics" 논문 리뷰](https://outta.tistory.com/109), OUTTA AI Tech Blog, 2025-01-03
 - **Reference implementation**: [Sohl-Dickstein/Diffusion-Probabilistic-Models](https://github.com/Sohl-Dickstein/Diffusion-Probabilistic-Models) (Theano)
 - **Paper**: Sohl-Dickstein et al., *Deep Unsupervised Learning using Nonequilibrium Thermodynamics*, ICML 2015 ([arXiv:1503.03585](https://arxiv.org/abs/1503.03585))
-- Related on this blog: ["Numbers Eat Pipelines"]({% post_url 2026-06-22-numbers-eat-pipelines %}) -- the same lesson (a headline number that looked fine was a pipeline artifact) from a GAN's FID and a detector's mAP.
+- Related on this blog: ["Numbers Eat Pipelines"]({% post_url 2026-06-22-numbers-eat-pipelines %}) -- the same lesson (a headline number that looked fine was a pipeline artifact) from the Fréchet Inception Distance (FID) of a generative adversarial network (GAN) and the mean Average Precision (mAP) of a detector.
