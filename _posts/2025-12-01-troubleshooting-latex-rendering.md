@@ -20,7 +20,7 @@ Instead of a beautifully rendered formula, I saw:
 
 This post documents why this happened and how I automated the fix across my posts with a Python script.
 
-> **Environment:** Jekyll 4.4 · jekyll-theme-chirpy 7.4 · Ruby 3.3 (this blog's pinned GitHub Pages build). MathJax is loaded by the Chirpy theme, gated on the post's `math: true` flag.
+> **Environment:** this post gives no versions for the original incident. This blog's pinned GitHub Pages build today is Jekyll 4.4 · jekyll-theme-chirpy 7.4 · Ruby 3.3 on GitHub's `ubuntu-latest` runner. MathJax is loaded by the Chirpy theme, gated on the post's `math: true` flag.
 {: .prompt-info }
 
 > **Update (2026-12).** The script first shown here treated every `$` as math, so it also switched MathJax on for posts whose dollar signs were only variables in code. It is replaced below by the current version, which skips ordinary fenced code blocks and ordinary single-line code spans, and has a `--check` mode.
@@ -37,9 +37,14 @@ The time complexity is $O(N \log N)$.
 
 I expected the theme to automatically render this using **MathJax** or **KaTeX**. However, it rendered literally as `$O(N \log N)$`.
 
+- **Expected:** the formula renders.
+- **Actual:** it shows as the raw `$O(N \log N)$`.
+- **Reproduction:** put the Markdown line shown above in a post without `math: true`.
+- **Environment:** see the Environment note in the Introduction.
+
 ## Root Cause Analysis
 
-The Jekyll Chirpy theme is optimized for performance. To avoid loading heavy JavaScript libraries like MathJax on every page, it only loads them **on demand**.
+The Jekyll Chirpy theme is optimized for performance. To avoid loading heavy JavaScript libraries like MathJax on every page, it only loads them [**on demand**](https://chirpy.cotes.page/posts/write-a-new-post/#mathematics).
 
 The trigger for loading MathJax is a specific variable in the **Front Matter**:
 
@@ -55,6 +60,20 @@ Since my migrated posts didn't have this line, the theme assumed they were plain
 ## The Solution
 
 The manual fix is simple: add `math: true` to the front matter of every post containing math.
+
+```yaml
+# Before
+---
+title: "My Post"
+---
+
+# After
+---
+title: "My Post"
+math: true
+---
+```
+
 However, I have dozens of algorithm posts. Doing this manually is tedious and error-prone.
 
 ### Automation with Python
@@ -65,7 +84,7 @@ I wrote a Python script to:
 3.  Look for math delimiters (`$...$`, `$$...$$`, `\(`, `\[`) in what is left.
 4.  Add `math: true` to the front matter of posts where it finds math but no `math: true` line that it recognizes.
 
-My first version treated every `$` as math, so shell variables in code blocks switched MathJax on. Here is the current [`enable_math.py`](https://github.com/youngunghan/scitechblog/blob/master/enable_math.py):
+My first version treated every `$` as math, so shell variables in code blocks switched MathJax on. The listing below carries this blog's `# end …` block markers, while the repository's `enable_math.py` does not. Here is the current [`enable_math.py`](https://github.com/youngunghan/scitechblog/blob/master/enable_math.py):
 
 {% raw %}
 ```python
@@ -99,18 +118,23 @@ def strip_inline_code(line: str) -> str:
             output.append(line[index])
             index += 1
             continue
+        # end if
 
         delimiter_end = index
         while delimiter_end < len(line) and line[delimiter_end] == "`":
             delimiter_end += 1
+        # end while
         delimiter = line[index:delimiter_end]
         closing = line.find(delimiter, delimiter_end)
 
         if closing == -1:
             break
+        # end if
         index = closing + len(delimiter)
+    # end while
 
     return "".join(output)
+# end def
 
 
 def prose_without_code(markdown: str) -> str:
@@ -126,17 +150,22 @@ def prose_without_code(markdown: str) -> str:
             fence_char = marker.group(1)[0]
             fence_length = len(marker.group(1))
             continue
+        # end if
 
         if fence_char is not None:
             closing = rf" {{0,3}}{re.escape(fence_char)}{{{fence_length},}}[ \t]*(?:\r?\n)?$"
             if re.match(closing, line):
                 fence_char = None
                 fence_length = 0
+            # end if
             continue
+        # end if
 
         output.append(strip_inline_code(line))
+    # end for
 
     return "".join(output)
+# end def
 
 
 def contains_math(markdown: str) -> bool:
@@ -147,6 +176,7 @@ def contains_math(markdown: str) -> bool:
         or DISPLAY_MATH_RE.search(prose)
         or INLINE_MATH_RE.search(prose)
     )
+# end def
 
 
 def enable_math(path: Path, *, check: bool = False) -> bool:
@@ -156,21 +186,26 @@ def enable_math(path: Path, *, check: bool = False) -> bool:
     if match is None:
         print(f"Skipping {path}: no complete YAML front matter")
         return False
+    # end if
 
     if re.search(r"(?m)^\s*math:\s*true(?:\s*#.*)?$", match.group("front")):
         return False
+    # end if
 
     if not contains_math(content[match.end() :]):
         return False
+    # end if
 
     if check:
         print(f"Needs math: true: {path}")
         return True
+    # end if
 
     insert_at = match.start("closing")
     path.write_text(content[:insert_at] + "math: true\n" + content[insert_at:], encoding="utf-8")
     print(f"Enabled math in {path}")
     return True
+# end def
 
 
 def main() -> int:
@@ -185,10 +220,12 @@ def main() -> int:
 
     changed = sum(enable_math(path, check=args.check) for path in sorted(args.posts_dir.glob("*.md")))
     return 1 if args.check and changed else 0
+# end def
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+# end if
 ```
 {% endraw %}
 
@@ -204,7 +241,11 @@ Three of the 13 had no math: their only dollar signs were in code.
 
 Now, $O(N \log N)$ renders perfectly!
 
+**Lesson:** Add `math: true` to the front matter of every post containing math; if a script does it, run `--check` first and read `git diff` before you commit.
+
 ## Conclusion
+
+**Key Takeaways:**
 
 If your LaTeX formulas aren't rendering in Jekyll Chirpy:
 1.  Check if `math: true` is in your Front Matter.
