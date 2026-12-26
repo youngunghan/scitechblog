@@ -15,13 +15,13 @@ cite: true
 
 ## Introduction
 
-I trained an [RTMDet](https://arxiv.org/abs/2212.07784) object detector to flag two safety violations on construction sites — **no helmet** and **unhooked safety harness** — using AIHub's "high-altitude work site" video dataset (dataset 507). On AIHub's official validation split — frame-held-out, but *not* clip-disjoint (more on that in a [follow-up audit]({% post_url 2026-06-14-detector-evaluation-leakage-self-audit %})) — it scored **0.908 mAP** and **0.995 AP@50**. By the usual reading, the problem was solved.
+I trained an [RTMDet](https://arxiv.org/abs/2212.07784) object detector to flag two safety violations on construction sites — **no helmet** and **unhooked safety harness** — using AIHub's "high-altitude work site" video dataset (dataset 507). On AIHub's official validation split — frame-held-out, but *not* clip-disjoint (more on that in a [follow-up audit]({% post_url 2026-06-14-detector-evaluation-leakage-self-audit %})) — it scored **0.908 mean Average Precision (mAP)** and **0.995 AP@50**, that is, Average Precision (AP) at an Intersection over Union (IoU) of 0.50.
 
-It was not. The same model fired `helmet_off` on workers who were clearly **wearing white helmets**, with 0.79–0.89 confidence. A 0.91-mAP detector was confidently wrong on the easiest possible case.
+By the usual reading the problem was solved, but it was not: the same model fired `helmet_off` on workers who were clearly **wearing white helmets**, with 0.79–0.89 confidence.
 
-This post is about the gap between that number and reality: how I diagnosed the failure, why violation-only data extraction is the leading hypothesis for it, and how a model trained with **empty-GT negatives** compared: **66%** fewer external false positives (21 boxes instead of 61) with no measured loss on the (in-clip) validation mAP. The headline lesson is the one this blog keeps relearning — **a high mAP can hide the failure mode that actually matters.**
+This post is about that gap between the number and reality: how I diagnosed the failure, why violation-only data extraction is the leading hypothesis for it, and how a model trained with **empty-ground-truth (empty-GT) negatives** compared: **66%** fewer external false positives (21 boxes instead of 61) with no measured loss on the (in-clip) validation mAP.
 
-> **Setup.** Model: RTMDet-m (OpenMMLab MMDetection 3.3.0), fine-tuned from COCO weights at 640×640, batch 4, on a single RTX 4060 Ti (8 GB). Data: AIHub 507, 4 classes (helmet/harness × part-box/worker-box). This was a solo research project on a licensed dataset, so the dataset frames are not redistributed here; the numbers, configs, and snippets below are the reproduction cues.
+> **Setup.** Model: RTMDet-m (OpenMMLab MMDetection 3.3.0), fine-tuned from COCO weights at 640×640, batch 4, on a single RTX 4060 Ti (8 GB). Data: AIHub 507, 4 classes (helmet/harness × part-box/worker-box). This was a solo research project on a licensed dataset, so the dataset frames are not redistributed here; the numbers, configs, and snippets below are the reproduction cues. The software stack that trained this model is listed in [the companion post on training RTMDet on a single 8 GB GPU]({% post_url 2026-06-13-troubleshooting-mmdetection-rtmdet-single-gpu %}).
 {: .prompt-info }
 
 > **Update (2026-12).** This post credited the whole −66% to the empty-GT negatives, but the two compared models also differ in training length (12 and 10 epochs) and in seed, so only the direction of the difference is supported. It also said that MMDetection filters empty images by default; the setting comes from the shipped base config, not from the dataset class. It also stated as fact the cause of the failure, the need for more varied negatives and a lower clip-disjoint score; none was established.
@@ -58,7 +58,7 @@ To sanity-check generalization, I pulled six frames from a YouTube construction-
 - Across the six frames it produced **61 false-positive boxes** total.
 - Harness violations: zero false positives — the failure was specific to the helmet classes.
 
-A detector that scores 0.995 AP@50 in-distribution and hallucinates "no helmet" on a helmeted worker is not a small calibration issue. Something about *what the model learned to do when it sees a worker* was wrong.
+A 0.91-mAP detector was confidently wrong on the easiest possible case. A detector that scores 0.995 AP@50 in-distribution and hallucinates "no helmet" on a helmeted worker is not a small calibration issue. Something about *what the model learned to do when it sees a worker* was wrong.
 
 ```mermaid
 flowchart LR
@@ -68,9 +68,11 @@ flowchart LR
 ```
 _The failure is helmet-specific: the baseline invents `helmet_off` on a helmeted worker while correctly raising no harness alarm._
 
+**Lesson:** A 0.995 AP@50 in-distribution did not prevent confident `helmet_off` boxes on helmeted workers in footage from a distribution the model never trained on.
+
 ## Challenge 3: Is It Domain Shift? Reproducing the Failure In-Domain
 
-The convenient explanation is **domain shift** — YouTube footage looks different from the training CCTV, so of course it breaks. If that were the complete explanation, the failure should depend on external footage. I tested whether domain shift was necessary for the failure before treating it as the sole cause.
+The convenient explanation is **domain shift** — YouTube footage looks different from the training closed-circuit television (CCTV), so of course it breaks. If that were the complete explanation, the failure should depend on external footage. I tested whether domain shift was necessary for the failure before treating it as the sole cause.
 
 Two facts argued against domain shift as a complete explanation:
 
@@ -78,6 +80,8 @@ Two facts argued against domain shift as a complete explanation:
 2. **The failure reproduces in-domain.** I ran the model on `New_Sample` — the *same* fixed-CCTV style as training, helmeted compliant workers, no violation classes present. It still fired `helmet_off` at **0.44–0.76 confidence**, including `helmet_off_head` placed directly on the helmeted head.
 
 Reproducing the failure on same-domain footage shows that domain shift is **not necessary** for it: the model often fires on a worker with no violation, usually as `helmet_off` (harness false positives stayed at zero, so this is not a blanket "any worker → any violation" reflex). It does **not** show that domain shift contributes nothing to the larger YouTube error; the external and in-domain probes were not matched or large enough to estimate that contribution.
+
+**Lesson:** Test whether domain shift is necessary for a failure before treating it as the sole cause.
 
 ## Challenge 4: The Leading Mechanism — Every Training Frame Had a Violation
 
@@ -132,7 +136,7 @@ I sourced negatives from compliant-worker frames in the *same* sites (so they ar
 
 Same architecture and schedule — the intended variable was the 2,250 empty-GT negatives added to model B (the seed was not pinned, so it varied too; see Limitations):
 
-| | val mAP | FP images (of 50) | FP boxes | `helmet_off_head` boxes |
+| | val mAP | false-positive (FP) images (of 50) | FP boxes | `helmet_off_head` boxes |
 |---|:---:|:---:|:---:|:---:|
 | **A** (no negatives) | 0.880 | 50 | 159 | 100 |
 | **B** (+2,250 negatives) | 0.869 | **24** | **72** | **24** |
@@ -152,7 +156,9 @@ flowchart LR
 The full negative set (26,855 compliant frames, ~0.48× the positives) trained cleanly for 10 epochs. Validation mAP rose monotonically across epochs 4→10 — 0.895 → 0.901 → 0.906 → 0.911 — with the final gain realized in the cosine-decay tail (loss 0.30 → 0.23):
 
 ![Negative-model training loss over 10 epochs, with the cosine-decay tail annotated](/assets/img/posts/rtmdet-false-positives/neg_train_loss.png)
-_Training loss for the negative model. The flat fixed-LR region (~0.30) drops to ~0.23 once cosine decay kicks in (epochs 5–10), the same window where validation mAP climbs 0.901 → 0.911._
+_Training loss for the negative model. The flat fixed learning-rate (LR) region (~0.30) drops to ~0.23 once cosine decay kicks in (epochs 5–10), the same window where validation mAP climbs 0.901 → 0.911._
+
+**Lesson:** MMDetection's shipped base config drops annotation-less images, so empty-GT negatives have to be kept explicitly with `filter_empty_gt=False`.
 
 ## Results
 
@@ -189,13 +195,13 @@ One counterintuitive result is worth showing, because it is a trap. Looked at pe
 ![Detection mAP rising monotonically while false positives peak mid-training then fall](/assets/img/posts/rtmdet-false-positives/epoch_ablation.png)
 _Detection mAP (rising) vs false-positive count (non-monotonic) across epochs. Epoch 2's low FP count comes with the lowest mAP of the run._
 
-Epoch 2's low false-positive count is consistent with an under-confident model: too few boxes clear the uncalibrated 0.3 threshold, and its detection mAP (0.892) is the worst of the run. Epoch 10 is the most defensible **candidate among these four reported checkpoints** because it has the highest in-clip mAP and fewer thresholded false positives than epochs 6 and 8. That table does not establish a globally optimal deployment checkpoint: selection should use a clip-disjoint mixed validation set, with either false positives compared at fixed recall or a FROC curve, followed by one untouched test evaluation.
+Epoch 2's low false-positive count is consistent with an under-confident model: too few boxes clear the uncalibrated 0.3 threshold, and its detection mAP (0.892) is the worst of the run. Epoch 10 is the most defensible **candidate among these four reported checkpoints** because it has the highest in-clip mAP and fewer thresholded false positives than epochs 6 and 8. That table does not establish a globally optimal deployment checkpoint: selection should use a clip-disjoint mixed validation set, with either false positives compared at fixed recall or a free-response receiver operating characteristic (FROC) curve, followed by one untouched test evaluation.
 
 ## What Didn't Work / Limitations
 
 The drop in false positives is partial, and two of the headline numbers need honest caveats.
 
-- **False positives remain on the external probe.** All training negatives came from AIHub, and the external YouTube probe still produced 21 false-positive boxes (−66%, not −100%). Testing more diverse negatives, including external-domain examples, which I do not have, would help assess whether coverage explains the remaining errors.
+- **False positives remain on the external probe.** All training negatives came from AIHub, and the external YouTube probe still produced 21 false-positive boxes (−66%, not −100%). Testing more diverse negatives, including external-domain examples, which I do not have, would help assess whether coverage explains the remaining errors. The next things to test are more varied negatives and a clean, disjoint evaluation.
 - **The external result is a small sanity probe, not a benchmark.** It is six frames from a single YouTube clip — enough to expose the failure and to show fewer false positives with the negatives, not enough to quantify a rate. Read the −66% as directional.
 - **False positives remained in the A/B run too.** Model B still drew `helmet_off` on some compliant frames, among them scenes that the 2,250 negatives covered less, such as other sites and orange helmets. Whether more diverse negatives would remove these boxes was not tested.
 - **The in-domain −93% is contaminated.** The 50-frame in-domain probe overlaps the training negatives (some frames are byte-identical, all are within ≤6 frames of a training negative). So −93% is a *training-overlap number*, not generalization. This is exactly why I lead with the training-disjoint external −66%.
@@ -205,13 +211,15 @@ The drop in false positives is partial, and two of the headline numbers need hon
 
 ## Conclusion
 
-1. **A high mAP measures the labels, not the world.** 0.995 AP@50 coexisted with confident `helmet_off` calls on helmeted workers. The validation set had no violation-free frame, so it could not show how often this happens on such frames. Always probe the negative case the labels omit.
+1. **A high mAP measures the labels, not the world.** 0.995 AP@50 coexisted with confident `helmet_off` calls on helmeted workers, so always probe the negative case the labels omit.
 2. **Reproduce the failure before explaining it.** Seeing the false positive *in-domain* showed that domain shift was not required and raised the violation-only extraction filter as the leading mechanism; it did not rule out an additional external-domain effect.
-3. **Empty-GT negatives are worth testing.** The model trained with added compliant frames, kept with `filter_cfg(filter_empty_gt=False)`, had 21 external false-positive boxes against the baseline's 61, with no measured loss on the (near-train) validation mAP (the two runs also differ in seed and training length). With 21 boxes still firing on the external probe, the next things to test are more varied negatives and a clean, disjoint evaluation.
+3. **Empty-GT negatives are worth testing.** The model trained with added compliant frames, kept with `filter_cfg(filter_empty_gt=False)`, had 21 external false-positive boxes against the baseline's 61, with no measured loss on the (near-train) validation mAP (the two runs also differ in seed and training length).
 
-## Evaluation commands (configs and checkpoints not public)
+The headline lesson is the one this blog keeps relearning: a high mAP can hide the failure mode that actually matters.
 
-The configs, `scripts/measure_fp.py` and the trained checkpoints are not public, and the dataset is licensed, so you cannot run these commands as they are. They show what was evaluated: detection mAP (baseline and + negatives) through MMDetection's `test.py`, and the compliant-worker false-positive counts through a small probe script. The counting rule: every box with a score above 0.3 on a compliant frame counts as one false positive.
+## Reproduction: Evaluation Commands (Configs and Checkpoints Not Public)
+
+The configs, `scripts/measure_fp.py` and the trained checkpoints are not public, and the dataset is licensed, so you cannot run these commands as they are. They show what was evaluated: detection mAP (baseline and + negatives) through MMDetection's `test.py`, and the compliant-worker false-positive counts through a small probe script. The counting rule: every box with a score above 0.3 on a compliant frame counts as one false positive. This post gives no command for the RTMDet-tiny A/B table or for epochs 2, 6 and 8, and no training command.
 
 ```bash
 # Baseline (no negatives) detection mAP — its config already evaluates val.json (6,984 frames)
