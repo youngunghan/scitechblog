@@ -15,7 +15,7 @@ mermaid: true
 
 In this post, I'll share my journey of deploying a FastAPI application to AWS EC2 with full HTTPS support. This was part of a seminar assignment where the goal was to integrate a MySQL RDS database, automate deployment using GitHub Actions, and secure the server using Nginx and Certbot.
 
-The journey wasn't smooth—I encountered rate limits, missing configurations, and environment variable hell. Here is how I solved them.
+The journey wasn't smooth—I encountered rate limits, missing configurations, and environment variable hell. The deployment reached HTTPS, but unattended certificate renewal was not validated and is expected to fail when renewal becomes due.
 
 > **Update (2026-12).** The earlier certificate diagram was wrong: it showed the browser, not Let's Encrypt, requesting the challenge file. The rate limit counts issued certificates, not failed attempts as this post suggested before. The cause given for the missing database variables and Certbot's part in issuing the certificate are corrected too, and a minimal `nginx.conf` example is new.
 {: .prompt-info }
@@ -38,7 +38,7 @@ The architecture consists of:
 
 ### Docker Compose Configuration
 
-The historical `docker-compose.yaml` defined three services. The relevant detail is not just that Nginx and Certbot share volumes; it is which ACME authenticator created the certificate lineage. The deployed file used `nginx:1.25` and an unpinned `certbot/certbot` tag. Both should be replaced with supported, reviewed versions or digests on a regular update cadence.
+The historical `docker-compose.yaml` defined three services. The relevant detail is not just that Nginx and Certbot share volumes; it is which [ACME (Automatic Certificate Management Environment)](https://www.rfc-editor.org/rfc/rfc8555.html) authenticator created the certificate lineage. The deployed file used `nginx:1.25` and an unpinned `certbot/certbot` tag. Both should be replaced with supported, reviewed versions or digests on a regular update cadence.
 
 ```yaml
 services:
@@ -139,36 +139,34 @@ This workflow first had one `build-and-deploy` job. A `test` job was added later
 
 The [CI/CD post]({% post_url 2025-11-25-cicd-pipeline-fastapi %}) shows the workflow file of the earlier HTTP version: build and deploy jobs, MySQL in Compose, and no certificate step.
 
-## Troubleshooting
+## Problem 1: Let's Encrypt Rate Limit
 
-This is where things got interesting.
-
-### Problem 1: Let's Encrypt Rate Limit
-
-#### Symptom
+### Symptom
 The deployment failed with the following error from Certbot:
-```
+```text
 An unexpected error occurred:
 Error: too many certificates (5) already issued for this exact set of identifiers
 ```
 
-#### Root Cause
+### Root Cause
 I had triggered the deployment pipeline too many times while debugging other issues. The limit in this error [counts issued certificates](https://letsencrypt.org/docs/rate-limits/#new-certificates-per-exact-set-of-identifiers): up to 5 for the exact same set of names every 7 days, with one refilled every 34 hours. Failed validations have a limit of their own. So the error means that five certificates had already been issued for this name.
 
-#### Solution
+### Solution
 **Keep the stored certificate and reuse it** rather than requesting a new one. While debugging, test against the **staging environment**, which the [Let's Encrypt Rate Limits docs](https://letsencrypt.org/docs/rate-limits/) recommend because its limits are significantly higher. Once the limit is reached, wait for it to refill.
 
 In my case, an assignment deadline meant I couldn't wait for the limit to refill, so as a situational workaround I switched to a new domain. I created a new DuckDNS domain (`youngunghan-wapang-2.duckdns.org`) and updated the `DOMAIN_NAME` secret in GitHub. Changing the domain sidesteps the limit for that exact set of names, but it's a one-off shortcut rather than the general fix.
 
-### Problem 2: Nginx Crash (Missing Config)
+**Lesson:** Keep the stored certificate and reuse it, and test against the staging environment while debugging.
 
-#### Symptom
+## Problem 2: Nginx Crash (Missing Config)
+
+### Symptom
 After changing the domain, Nginx refused to start, causing `ERR_CONNECTION_REFUSED`.
 
-#### Root Cause
-The `nginx/nginx.conf` file was accidentally deleted from the repository or not properly copied to the server. Without the configuration file, Nginx couldn't start.
+### Root Cause
+The `nginx/nginx.conf` file was accidentally deleted from the repository or not properly copied to the server. Without the configuration file, Nginx couldn't start, which caused the `ERR_CONNECTION_REFUSED`.
 
-#### Solution
+### Solution
 I restored the `nginx/nginx.conf` file and pushed it to the repository.
 
 Below is a minimal `nginx.conf` for the webroot design. It is an example with placeholder names, not the file of the assignment. Replace `example.com` with your domain and `app:8000` with the service name and port of your application (the Compose file above calls the service `wapang`).
@@ -213,22 +211,24 @@ http {
 
 Nginx does not start with this file until the certificate files exist: `nginx -t` fails with `cannot load certificate`. That is why the webroot option above starts with an HTTP-only server.
 
-### Problem 3: Database Connection Failure (502 Bad Gateway)
+**Lesson:** Without its configuration file Nginx could not start, so `nginx/nginx.conf` has to reach the server.
 
-#### Symptom
+## Problem 3: Database Connection Failure (502 Bad Gateway)
+
+### Symptom
 Nginx started, but accessing the site returned **502 Bad Gateway**.
 Checking the logs (`docker logs wapang`) revealed:
-```
+```text
 pydantic_core._pydantic_core.ValidationError: 3 validation errors for DatabaseSettings
 dialect (missing)
 driver (missing)
 database (missing)
 ```
 
-#### Root Cause
-The `wapang` container did not have these three variables: `DB_DIALECT`, `DB_DRIVER` and `DB_DATABASE`. The Compose file above has `env_file: .env`, which [passes the variables in `.env`](https://docs.docker.com/reference/compose-file/container-spec/#env_file) to the container under the names written there. A variable that the application reads under another name needs a mapping: `.env` defines `DB_NAME`, but the application reads `DB_DATABASE`.
+### Root Cause
+The `wapang` container did not have these three variables: `DB_DIALECT`, `DB_DRIVER` and `DB_DATABASE`. Without them the application crashed, so Nginx could not connect to it and returned `502 Bad Gateway`. The Compose file above has `env_file: .env`, which [passes the variables in `.env`](https://docs.docker.com/reference/compose-file/container-spec/#env_file) to the container under the names written there. A variable that the application reads under another name needs a mapping: `.env` defines `DB_NAME`, but the application reads `DB_DATABASE`.
 
-#### Solution
+### Solution
 I updated `docker-compose.yaml` to explicitly pass these variables:
 ```yaml
 environment:
@@ -237,23 +237,27 @@ environment:
   - DB_DATABASE=${DB_NAME}
 ```
 
-### Problem 4: Auth Secrets Missing
+**Lesson:** Check the container log (`docker logs`) first, and map a variable when the application reads it under another name than the one in `.env`.
 
-#### Symptom
+## Problem 4: Auth Secrets Missing
+
+### Symptom
 The application crashed again with:
-```
+```text
 pydantic_core._pydantic_core.ValidationError: 2 validation errors for AuthSettings
 ACCESS_TOKEN_SECRET (missing)
 REFRESH_TOKEN_SECRET (missing)
 ```
 
-#### Root Cause
-Similar to the database issue, the JWT signing secrets were missing from the environment configuration.
+### Root Cause
+Similar to the database issue, the [JWT (JSON Web Token)](https://www.rfc-editor.org/rfc/rfc7519.html) signing secrets `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET` were missing from the environment configuration.
 
-#### Solution
+### Solution
 I added `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET` to GitHub Secrets and updated both the CD pipeline (to write them to `.env`) and `docker-compose.yaml` (to pass them to the container).
 
-## Verification
+**Lesson:** A secret has to reach the container: the CD pipeline writes it to `.env`, and Compose passes it on.
+
+## Results: Verification
 
 At the time of the assignment, I verified the deployment with a Python script that registered a user through the public HTTPS API (sketch below — the request's JSON payload and headers are elided as `...`):
 
@@ -269,7 +273,7 @@ req = urllib.request.Request(f"{domain}/api/users/", ...)
 ```
 
 **Result:**
-```
+```text
 Status Code: 201
  Signup Successful!
    - HTTPS connection: Verified
@@ -278,7 +282,7 @@ Status Code: 201
 
 This is a historical result, not an uptime claim. The DuckDNS endpoint was not reachable on July 10, 2026, so readers should not expect the example domain to remain live.
 
-## Limitations / Caveats
+## What Didn't Work / Limitations
 
 This was a seminar assignment, so a few shortcuts are not production-grade:
 
@@ -290,6 +294,17 @@ This was a seminar assignment, so a few shortcuts are not production-grade:
 
 ## Conclusion
 
-Building a CI/CD pipeline is rarely a "set it and forget it" process on the first try. It requires careful management of environment variables, secrets, and configuration files. Through this assignment, I learned the importance of checking container logs (`docker logs`) immediately when things go wrong and ensuring that local configuration changes are properly reflected in the deployment pipeline.
+Building a CI/CD pipeline is rarely a "set it and forget it" process on the first try.
 
-The assignment reached an HTTPS FastAPI deployment on EC2, but "fully automated" was too strong: the first certificate was automated while renewal still needed an end-to-end fix and monitoring. The broader lesson is to test lifecycle operations such as renewal and rollback, not just the first successful deployment.
+1. Manage environment variables, secrets, and configuration files carefully, and make sure that local configuration changes are reflected in the deployment pipeline.
+2. Check the container logs (`docker logs`) immediately when things go wrong.
+3. The assignment reached an HTTPS FastAPI deployment on EC2, but "fully automated" was too strong: the first certificate was automated while renewal still needed an end-to-end fix and monitoring.
+
+The broader lesson is to test lifecycle operations such as renewal and rollback, not just the first successful deployment.
+
+## Resources
+
+- **Let's Encrypt**: [How It Works](https://letsencrypt.org/how-it-works/), [challenge types](https://letsencrypt.org/docs/challenge-types/), [rate limits](https://letsencrypt.org/docs/rate-limits/)
+- **Certbot**: [webroot plugin](https://eff-certbot.readthedocs.io/en/stable/using.html#webroot)
+- **Docker Compose**: [`env_file` reference](https://docs.docker.com/reference/compose-file/container-spec/#env_file)
+- **Companion post**: [Building a CI/CD Pipeline for FastAPI Application with GitHub Actions and AWS EC2]({% post_url 2025-11-25-cicd-pipeline-fastapi %})
