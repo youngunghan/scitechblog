@@ -13,6 +13,7 @@
 
 ## Selected 2026 Research & Audit Posts
 
+- [Same Two Masks, HD95 of 0 mm in MedPy and 46 mm in MONAI](https://youngunghan.github.io/scitechblog/posts/hd95-medpy-monai/): Evaluation audit of HD95 formula, missed-organ handling, and voxel-spacing discrepancies across MedPy and MONAI.
 - [Held-Out in Name Only: Two Leaks and a Confound in My Detector's Evaluation](https://youngunghan.github.io/scitechblog/posts/detector-evaluation-leakage-self-audit/): Self-audit uncovering evaluation leakage and confounds in object detection.
 - [When 0.91 mAP Still Fails: Fixing Safety-Gear False Positives with Empty-GT Negatives](https://youngunghan.github.io/scitechblog/posts/rtmdet-safety-gear-false-positives/): Diagnosing and fixing industrial safety-gear false positives in RTMDet.
 - [Your Loss Converged. The Model Learned Two Numbers.](https://youngunghan.github.io/scitechblog/posts/dpm-mnist-audit/): Empirical failure-mode audit of a diffusion model trained on MNIST.

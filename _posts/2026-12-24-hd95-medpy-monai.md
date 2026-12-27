@@ -9,6 +9,7 @@ image:
   path: assets/img/posts/hd95-medpy-monai/cover.png
   alt: "A true mask and a predicted mask with one false blob, seen from the side. HD95 is 0.00 mm in MedPy, 45.62 mm in MONAI and 45.03 mm in DeepMind's package"
 math: true
+cite: true
 ---
 
 ## Introduction
