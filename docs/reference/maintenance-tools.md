@@ -2,7 +2,7 @@
 
 > **범위:** 콘텐츠 감사, MathJax 설정, 썸네일·본문 그림 생성 도구. 사이트 실행은 [Quickstart](../tutorials/quickstart.md) 참고.
 > **대상:** 블로그 작성자 · 유지보수자.
-> **상태:** 구현 반영 — 기준일 2026-12-25.
+> **상태:** 구현 반영 — 기준일 2026-12-27.
 
 모든 명령은 저장소 루트에서 실행합니다. 루트 Python 도구와 `tools/`는 [_config.yml](../../_config.yml)의 `exclude`에 포함되어 배포되지 않습니다.
 
@@ -26,6 +26,7 @@
 | [eval_leakage_cover.py](../../tools/figures/eval_leakage_cover.py) | 스크립트 안의 수치 | 자가 감사 글의 대표 이미지 `assets/img/posts/eval-leakage/cover.png` | matplotlib, Pillow |
 | [skull_mask_cover.py](../../tools/figures/skull_mask_cover.py) | 스크립트 안의 도형과 문구 | 두개골 마스크 글의 대표 이미지 `assets/img/posts/skull-mask/cover.png` (도식) | matplotlib, Pillow |
 | [hd95_libraries.py](../../tools/figures/hd95_libraries.py) | 스크립트 안의 합성 마스크와 수치 | HD95 라이브러리 비교 글의 대표 이미지와 본문 그림 `assets/img/posts/hd95-medpy-monai/cover.png`, `hd95-vs-blob-size.png` | matplotlib, NumPy, Pillow, SciPy |
+| [version_slice_cover.py](../../tools/figures/version_slice_cover.py) | 스크립트 안의 버전 문자열과 문구 | torchvision 버전 검사 트러블슈팅 글의 대표 이미지 `assets/img/posts/troubleshooting/torchvision-version-slice.png` | matplotlib, Pillow |
 
 ## 2. MathJax 설정
 
@@ -63,6 +64,7 @@ python tools/figures/unetpp_architecture.py
 python tools/figures/eval_leakage_cover.py
 python tools/figures/skull_mask_cover.py
 python tools/figures/hd95_libraries.py
+python tools/figures/version_slice_cover.py
 
 # PlantUML 1.2026.10, 내장 Smetana 레이아웃 (Graphviz 불필요)
 # jar는 https://github.com/plantuml/plantuml/releases/tag/v1.2026.10 에서 받아 저장소 밖에 둡니다(루트에 두면 사이트 빌드에 복사됩니다).
