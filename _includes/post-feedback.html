@@ -1,0 +1,16 @@
+{%- assign feedback_email = site.social.email | default: '' | strip -%}
+{%- if feedback_email != '' and page.feedback != false -%}
+  {%- assign feedback_email_enc = feedback_email | url_encode | replace: '%40', '@' -%}
+  {%- capture feedback_subject -%}[{{ site.title }}] Feedback: {{ page.title }}{%- endcapture -%}
+  {%- assign feedback_subject_enc = feedback_subject | url_encode | replace: '+', '%20' -%}
+  {%- capture feedback_body -%}Post: {{ page.url | absolute_url }}{%- endcapture -%}
+  {%- assign feedback_body_enc = feedback_body | url_encode | replace: '+', '%20' -%}
+  {%- capture feedback_href -%}mailto:{{ feedback_email_enc }}?subject={{ feedback_subject_enc }}&body={{ feedback_body_enc }}{%- endcapture -%}
+  <section class="post-feedback mt-4 mb-2" aria-label="Post feedback">
+    <p class="small mb-0">
+      <i class="fas fa-envelope fa-fw me-1" aria-hidden="true"></i>
+      Questions, corrections, or feedback?
+      <a href="{{ feedback_href | xml_escape }}">Send feedback by email</a>.
+    </p>
+  </section>
+{%- endif -%}

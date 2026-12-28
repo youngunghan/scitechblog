@@ -2,7 +2,7 @@
 
 > **범위:** 공개 가능한 Jekyll·사이트 설정 키. 정본은 [_config.yml](../../_config.yml)이며 시크릿 값은 다루지 않음.
 > **대상:** 개발자 · 운영자.
-> **상태:** 구현 반영 — 기준일 2026-07-14.
+> **상태:** 구현 반영 — 기준일 2026-12-28.
 
 ## 1. 사이트 식별
 
@@ -22,7 +22,7 @@
 | `defaults.posts.layout` | string | `post` | 글 레이아웃 |
 | `defaults.posts.permalink` | pattern | `/posts/:title/` | 글 URL |
 | `defaults.posts.toc` | boolean | `true` | 글 목차 |
-| `comments.provider` | string/null | 비활성 | 외부 댓글 provider |
+| `comments.provider` | string/null | 비활성 | 외부 댓글 provider. 비활성 상태이며, 글 피드백은 `_includes/post-feedback.html`(`social.email`) 이메일 링크로 제공 (`feedback: false`로 글별 비활성 가능) |
 | `pwa.enabled` | boolean | `true` | PWA manifest·service worker |
 
 ## 3. 빌드 제외
@@ -33,9 +33,9 @@
 
 설정을 바꾼 뒤 [Quickstart §5 Production 검증](../tutorials/quickstart.md#5-production-검증)을 실행합니다. `url`과 `baseurl` 변경은 canonical URL, feed, sitemap, PWA scope까지 함께 확인합니다.
 
-## 5. 방문자 카운터 / 웹 분석 (Busuanzi · GoatCounter)
+## 5. 방문자 카운터 / 웹 분석 (GoatCounter)
 
-사이드바 하단(`_includes/sidebar.html`)의 "Total Views" 카운터는 [Busuanzi](https://busuanzi.ibruce.info/)라는 외부 스크립트로 동작하며, 별도 설정 없이 계속 활성 상태입니다. Chirpy 테마에 내장된 GoatCounter 연동도 **2026-07-14부로 활성화**되었습니다 — 사이트 코드는 `scitechblog`이며, 대시보드는 https://scitechblog.goatcounter.com/ 입니다. 대시보드의 "Allow adding visitor counts on your website" 옵션도 켜져 있음을 확인했습니다(`curl https://scitechblog.goatcounter.com/counter/TOTAL.json` → HTTP 200). 아래에서 설명하듯 **Busuanzi는 의도적으로 계속 유지**합니다.
+Chirpy 테마에 내장된 GoatCounter 연동이 **2026-07-14부로 활성화**되었고, **2026-12-28부로 레거시 Busuanzi 사이드바 카운터를 제거해 GoatCounter로 단일화**했습니다. 사이트 코드는 `scitechblog`이며, 대시보드는 https://scitechblog.goatcounter.com/ 입니다. 대시보드의 "Allow adding visitor counts on your website" 옵션도 켜져 있음을 확인했습니다(`curl https://scitechblog.goatcounter.com/counter/TOTAL.json` → HTTP 200).
 
 | 설정 | 타입 | 현재 값 | 의미 |
 |---|---|---|---|
@@ -57,10 +57,8 @@
 - **404** — 아직 조회 기록이 없는 경로. **새로 게시한 글, 또는 트래커 설치 직후에는 첫 방문 전까지 "1"이 정상**이며 설정 문제가 아닙니다.
 - 상태 코드가 정상(200)인데도 "1"이면 광고 차단기가 `*.goatcounter.com` 요청을 막고 있는지([jekyll-theme-chirpy#2412](https://github.com/cotes2020/jekyll-theme-chirpy/discussions/2412) 참고), 또는 위 4시간 캐시 지연 때문인지 확인합니다.
 
-### Busuanzi를 함께 유지하는 이유
+### 레거시 Busuanzi 제거 이력 (2026-12-28)
 
-- **Busuanzi는 제거하지 않고 GoatCounter와 나란히 계속 운영합니다.** 이유: Busuanzi가 그동안 누적해 온 사이드바 "Total Views" 총계는 GoatCounter 도입 이전 트래픽을 포함하고 있고, GoatCounter는 이 과거 데이터를 소급(backfill)할 방법이 없습니다. Busuanzi를 끄면 그 누적치가 사라지므로, 사이드바의 누적 총계는 Busuanzi가 계속 담당하고 GoatCounter는 글별 조회수 + 대시보드 통계를 새로 추가하는 역할로 둡니다.
-- 두 카운터는 서로 다른 위치에 독립적으로 표시되어 충돌하지 않습니다: Busuanzi는 사이드바 전역 "Total Views"(`#busuanzi_value_site_pv`), GoatCounter pageviews는 글 페이지 내 개별 조회수(`#pageviews`)입니다.
-- **숫자가 비지 않게 넣어 둔 값:** Busuanzi API는 가끔 502를 돌려주고(2026-12-24에 15번 요청 중 2번), 광고 차단 목록 EasyPrivacy는 이 주소를 막습니다. 그때 스크립트는 숫자를 쓰지 않아 "Total Views" 글자만 남습니다. 그래서 `_includes/sidebar.html`의 `#busuanzi_value_site_pv` 안에 마지막으로 확인한 총계(`3554+`, 2026-12-24)를 넣어 두었습니다. 응답이 오면 최신 숫자로 바뀝니다. 이 값은 자동으로 갱신되지 않으므로 가끔 직접 올려 줍니다.
-- (참고, 현재는 적용하지 않음) 만약 향후 Busuanzi를 끄기로 결정한다면 `_includes/sidebar.html`에서 `<!-- #busuanzi_container_site_pv 관련 블록 -->`(nav의 `</nav>` 직후, `.sidebar-bottom` 직전)을 제거하면 됩니다. 제거 시 스크립트 태그(`https://` 절대경로 유지)와 `#busuanzi_value_site_pv` span을 가리키는 앵커 링크를 추가하지 않도록 주의합니다 — 과거 html-proofer 실패 이력은 [2025-11-26 트러블슈팅 글](../../_posts/2025-11-26-troubleshooting-visitor-counter.md)에 기록되어 있습니다.
-- `THIRD_PARTY_NOTICES.md`는 번들/vendored 코드(Chirpy 테마, 논문 그림, npm/gem 의존성) 범위만 다룹니다. Busuanzi·GoatCounter는 둘 다 외부 호스팅 스크립트를 브라우저가 직접 불러오는 방식(런타임 원격 호출)이라 이 범위 밖이며 별도 고지 항목을 추가하지 않았습니다.
+- 기존 사이드바(`_includes/sidebar.html`)의 `busuanzi.ibruce.info` "Total Views" 블록(`#busuanzi_container_site_pv`, `#busuanzi_value_site_pv`, 수동 폴백 값 `3554+`)은 잦은 `502` 응답·EasyPrivacy 차단·중복 외부 스크립트 비용 때문에 **2026-12-28에 제거**했고, 사이트 전역 분석과 글별 조회수는 GoatCounter(`scitechblog`) 하나로 운영합니다.
+- 과거 트러블슈팅 기록([2025-11-26 트러블슈팅 글](../../_posts/2025-11-26-troubleshooting-visitor-counter.md))과 작성 가이드 문서는 역사적 참고 자료로 그대로 두었습니다.
+- `THIRD_PARTY_NOTICES.md`는 번들/vendored 코드(Chirpy 테마, 논문 그림, npm/gem 의존성) 범위만 다룹니다. GoatCounter는 외부 호스팅 스크립트를 브라우저가 직접 불러오는 방식(런타임 원격 호출)이라 이 범위 밖이며 별도 고지 항목을 추가하지 않았습니다.

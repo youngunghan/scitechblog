@@ -67,6 +67,17 @@ header {
     }
   } /* .license-wrapper */
 
+  .post-feedback {
+    a {
+      @extend %text-highlight;
+      @extend %link-underline;
+
+      &:hover {
+        @extend %link-hover;
+      }
+    }
+  }
+
   .post-meta a:not(:hover) {
     @extend %link-underline;
   }

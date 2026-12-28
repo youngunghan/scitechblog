@@ -59,15 +59,14 @@ webmaster_verifications:
 analytics:
   google:
     id: # fill in your Google Analytics ID
-  # GoatCounter is ACTIVE (see docs/reference/configuration.md §5). Site code:
-  # `scitechblog` (dashboard: https://scitechblog.goatcounter.com/). This `id`
-  # both turns on the site-wide GoatCounter script (_includes/analytics/goatcounter.html)
-  # and, together with `pageviews.provider` below, enables the per-post "views"
+  # GoatCounter is the sole ACTIVE analytics and per-post pageviews provider
+  # (see docs/reference/configuration.md §5). Site code: `scitechblog`
+  # (dashboard: https://scitechblog.goatcounter.com/). This `id` both turns on
+  # the site-wide GoatCounter script (_includes/analytics/goatcounter.html) and,
+  # together with `pageviews.provider` below, enables the per-post "views"
   # counter (_layouts/post.html only includes it when BOTH `site.pageviews.provider`
   # and `site.analytics[site.pageviews.provider].id` are non-empty).
-  # Busuanzi (_includes/sidebar.html) is deliberately kept running alongside it —
-  # it preserves the site's existing cumulative view count, which GoatCounter
-  # (new as of 2026-07-14) cannot backfill. Both counters coexist; see §5.
+  # The legacy Busuanzi sidebar counter was removed from _includes/sidebar.html.
   goatcounter:
     id: scitechblog
   umami:
@@ -118,8 +117,10 @@ social_preview_image: "/assets/img/avatar.jpg" # string, local or CORS resources
 toc: true
 
 comments:
-  # Global switch for the post-comment system. Keeping it empty means disabled.
-  # Disabled because this repository currently has GitHub Issues turned off.
+  # Global switch for the third-party post-comment system. Keeping it empty
+  # means disabled (GitHub Issues/Discussions are turned off).
+  # Posts instead expose a zero-JS email feedback link via _includes/post-feedback.html
+  # when `social.email` is non-empty (opt out per post with `feedback: false`).
   provider: # [disqus | utterances | giscus]
   # The provider options are as follows:
   disqus:
