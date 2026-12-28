@@ -2,7 +2,7 @@
 title: "[LeetCode] 680. Valid Palindrome II"
 date: 2025-09-12 17:42:34 +0900
 categories: ['Algorithm', 'LeetCode']
-tags: ['Algorithm', 'LeetCode', 'Easy', 'Two Pointers', 'String']
+tags: [algorithm, leetcode, easy, two-pointers, string]
 description: "Solution for LeetCode 680: Valid Palindrome II"
 image:
   path: assets/img/posts/algo/leetcode_new.png

@@ -2,7 +2,7 @@
 title: "[LeetCode] 678. Valid Parenthesis String"
 date: 2025-09-26 08:08:26 +0900
 categories: ['Algorithm', 'LeetCode']
-tags: ['Algorithm', 'LeetCode', 'Medium', 'Greedy', 'String']
+tags: [algorithm, leetcode, medium, greedy, string]
 description: "Solution for LeetCode 678: Valid Parenthesis String"
 image:
   path: assets/img/posts/algo/leetcode_new.png

@@ -2,7 +2,7 @@
 
 > **범위:** 공개 가능한 SQL 패턴 글의 구조·쿼리 설명·검증 절차. 공통 front matter는 [write-posts.md](../write-posts.md) 참고.
 > **대상:** 블로그 작성자.
-> **상태:** 구현 반영 — 기준일 2026-07-10.
+> **상태:** 구현 반영 — 기준일 2026-12-28.
 
 글은 영어로 작성합니다. 문제 제공자가 외부 공개를 금지하면 문제명, 원문, 스키마, 데이터, 기대 결과와 제출 SQL을 게시하지 않습니다. 허가 범위가 불명확하면 일반적인 패턴과 자체 placeholder만 사용합니다.
 
@@ -45,7 +45,7 @@
 title: "SQL Pattern: Tie-Aware Top Rows per Group"
 date: YYYY-MM-DD 00:00:00 +0900
 categories: [SQL, Patterns]
-tags: [SQL, CTE, Window Function, RANK, Top per Group]
+tags: [sql, cte, window-function]
 description: "A reusable SQL pattern for returning all top-ranked ties within each group."
 image:
   path: assets/img/posts/algo/math.png

@@ -3,7 +3,7 @@ title: "SQL Pattern: Tie-Aware Top Rows per Group"
 date: 2026-06-14 00:00:00 +0900
 permalink: /posts/sql-tie-aware-top-rows-per-group/
 categories: [SQL, Patterns]
-tags: [SQL, CTE, Window Function, RANK, GROUP BY, Top per Group]
+tags: [sql, cte, window-function]
 description: "A reusable SQL pattern for aggregating entities within groups and returning all ties at the top rank."
 image:
   path: assets/img/posts/algo/math.png

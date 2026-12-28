@@ -2,7 +2,7 @@
 title: "[LeetCode] 704. Binary Search"
 date: 2025-09-12 13:41:43 +0900
 categories: ['Algorithm', 'LeetCode']
-tags: ['Algorithm', 'LeetCode', 'Easy', 'Binary Search']
+tags: [algorithm, leetcode, easy, binary-search]
 description: "Solution for LeetCode 704: Binary Search"
 image:
   path: assets/img/posts/algo/leetcode_new.png

@@ -2,7 +2,7 @@
 
 > **범위:** LeetCode·BOJ 풀이 글의 구조·코드 스타일·검증 절차. 공통 front matter는 [write-posts.md](../write-posts.md) 참고.
 > **대상:** 블로그 작성자.
-> **상태:** 구현 반영 — 기준일 2026-07-10.
+> **상태:** 구현 반영 — 기준일 2026-12-28.
 
 블로그 글과 코드 주석은 영어로 작성합니다. 이 문서는 Jekyll 게시 대상에서 제외된 내부 문서입니다.
 
@@ -79,7 +79,7 @@ LeetCode도 동일하게 영어 제목 + leetcode.com 원문 링크입니다.
 `categories`/`tags`/`image` 등 나머지 front matter는 [write-posts.md §2 Front matter](../write-posts.md#2-front-matter)를 따릅니다. 알고리즘 글의 관례만 짚으면:
 
 - `categories`: LeetCode `['Algorithm', 'LeetCode']`, BOJ `['Algorithm', 'Baekjoon']`, Practice `['Algorithm', 'Practice']`.
-- `tags`: 기법(`Sliding Window`, `Binary Search`, `Number Theory` 등)을 넣고, 난이도는 출처에 맞게 — **LeetCode**는 `Easy`/`Medium`/`Hard`, **BOJ**는 solved.ac 티어(`Bronze`~`Diamond`) 또는 생략.
+- `tags`: 소문자 `kebab-case`로 기법(`sliding-window`, `binary-search`, `number-theory` 등)을 넣고, 난이도는 출처에 맞게 — **LeetCode**는 `easy`/`medium`/`hard`, **BOJ**는 solved.ac 티어 또는 생략.
 - `image.path`: 공용 대표 이미지 재사용 — LeetCode `assets/img/posts/algo/leetcode_new.png`, BOJ `assets/img/posts/algo/baekjoon_new.png` (맨 앞 `/` 없음).
 
 ---
@@ -188,7 +188,7 @@ flowchart TD
 title: "[LeetCode] <num>. <English Name>"
 date: YYYY-MM-DD HH:MM:SS +0900
 categories: ['Algorithm', 'LeetCode']
-tags: ['Algorithm', 'LeetCode', '<Difficulty>', '<Technique>']
+tags: [algorithm, leetcode, <difficulty>, <technique>]
 description: "Solution for LeetCode <num>: <English Name>"
 image:
   path: assets/img/posts/algo/leetcode_new.png

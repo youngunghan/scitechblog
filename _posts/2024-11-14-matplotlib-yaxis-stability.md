@@ -2,8 +2,8 @@
 title: "Fixing Unstable Y-axis Range in Matplotlib Multi-scale Data Visualization"
 description: "Why a Matplotlib bar chart of CSV scores can show an out-of-order y-axis (the values are strings), and how to compare multi-scale results on one fixed range."
 date: 2024-11-14 00:00:00 +0900
-categories: [Python, Data Visualization]
-tags: [python, matplotlib, pyplot, data-visualization, pandas]
+categories: [Development, Python]
+tags: [python, matplotlib, data-visualization]
 author: seoultech
 image:
   path: assets/img/posts/matplotlib-yaxis/y-axis_stability.png

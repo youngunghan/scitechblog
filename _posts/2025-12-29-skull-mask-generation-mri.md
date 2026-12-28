@@ -1,8 +1,8 @@
 ---
 title: "A Classical Skull-Mask Baseline, and What 5 MRI Slices Did Not Prove"
 date: 2025-12-29 00:00:00 +0900
-categories: [AI, Medical Imaging]
-tags: [mri, image-segmentation, opencv, morphological-operations, skull-stripping]
+categories: [AI, Medical AI]
+tags: [mri, image-segmentation, opencv, medical-imaging]
 description: "A classical image processing baseline reached IoU 0.9795 on 5 MRI slices, but the result came with important validation caveats."
 author: seoultech
 image:

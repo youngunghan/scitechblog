@@ -2,7 +2,7 @@
 title: "Counting Adjacent Mines in a Grid (Minesweeper Numbers) in Python"
 date: 2026-02-18 15:50:00 +0900
 categories: ['Algorithm', 'Practice']
-tags: ['Algorithm', 'Practice', 'Implementation', 'Simulation', '2D Array']
+tags: [algorithm, implementation, simulation, array]
 description: "Two equivalent ways to sum Minesweeper numbers on a grid in Python. Scanning from the mines is much faster when they are rare."
 image:
   path: assets/img/posts/algo/math.png

@@ -2,7 +2,7 @@
 
 > **범위:** 트러블슈팅 글의 증상·원인·해결 구조와 검증 방식. 공통 규칙은 [write-posts.md](../write-posts.md) 참고.
 > **대상:** 블로그 작성자.
-> **상태:** 구현 반영 — 기준일 2026-07-10.
+> **상태:** 구현 반영 — 기준일 2026-12-28.
 
 실제 블로그 글은 영어로 작성합니다. 해결책은 재현 가능한 환경 정보와 공식 출처를 포함해야 합니다.
 
@@ -132,9 +132,9 @@ internal image /scitechblog/scitechblog/assets/img/posts/algo/leetcode.png does 
 
 일반 규칙은 [write-posts.md §2 Front matter](../write-posts.md#2-front-matter)를 따릅니다. 트러블슈팅 글에서 주의할 점만:
 
-- `categories`는 **대분류=주제 도메인, 소분류=`Troubleshooting`**으로 둡니다(예: `[Blogging, Troubleshooting]`, `[Development, Troubleshooting]`).
+- `categories`는 **대분류=주제 도메인, 소분류=`Troubleshooting`**으로 둡니다(예: `[Development, Troubleshooting]`, `[AI, Troubleshooting]`).
   - **신규 글은 소분류를 `Troubleshooting`으로 통일**하고, `jekyll`·`ci-cd` 같은 세부 기술은 **태그**로 뺍니다.
-  - *Legacy 예외*: 기존 글 중 `[Development, Jekyll]`(visitor-counter)·`[DevOps, CI/CD]`(cicd)처럼 다른 소분류를 쓴 것이 있으나, **신규 글에는 따르지 마세요**.
+  - *Legacy 예외*: 기존 글 중 `[Development, Jekyll]`(visitor-counter, 그리고 2026-12-28 카테고리 통합으로 `Blogging`에서 이관된 image-paths·latex-rendering)·`[DevOps, CI/CD]`(cicd)처럼 다른 소분류를 쓴 것이 있으나, **신규 글에는 따르지 마세요**.
 - 수식이 있으면 `math: true`, Mermaid 다이어그램이 있으면 `mermaid: true`를 켭니다(둘 다 없으면 넣지 않습니다).
 - 대표 이미지는 `assets/img/posts/troubleshooting/`에 모으는 관례입니다. front matter `image.path`는 **맨 앞 슬래시 없이** 씁니다.
 
@@ -143,7 +143,7 @@ internal image /scitechblog/scitechblog/assets/img/posts/algo/leetcode.png does 
 title: "[Troubleshooting] <Concise, Symptom-Visible Title>"
 date: 2026-06-09 10:00:00 +0900
 categories: [Development, Troubleshooting]   # Troubleshooting은 항상 2번째
-tags: [jekyll, chirpy, ci-cd, htmlproofer]
+tags: [jekyll, chirpy, ci-cd, troubleshooting]
 description: "One-line summary of the symptom and the fix."
 image:
   path: assets/img/posts/troubleshooting/thumbnail.png   # 슬래시 없음

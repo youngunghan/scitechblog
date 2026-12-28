@@ -1,8 +1,8 @@
 ---
 title: "Same Two Masks, HD95 of 0 mm in MedPy and 46 mm in MONAI"
 date: 2026-12-24 21:00:00 +0900
-categories: [AI, Medical Imaging]
-tags: [image-segmentation, model-evaluation, reproducibility, hausdorff-distance]
+categories: [AI, Medical AI]
+tags: [image-segmentation, model-evaluation, reproducibility, hausdorff-distance, medical-imaging]
 description: "MedPy and MONAI use different formulas for HD95, so the same masks can score 0.00 or 45.62 mm: when they disagree, how large the gap is on real masks, and what to report."
 author: seoultech
 image:

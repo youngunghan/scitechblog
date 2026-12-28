@@ -2,7 +2,7 @@
 title: "pytest Fixture Patterns: A Practical Guide"
 date: 2025-12-24 15:30:00 +0900
 categories: [Development, Testing]
-tags: [python, pytest, fixture, testing, best-practices]
+tags: [python, pytest, testing, best-practices]
 description: "Common pytest fixture patterns for clean, maintainable, and reusable test code."
 image:
   path: assets/img/posts/troubleshooting/pytest_fixture_thumbnail.png

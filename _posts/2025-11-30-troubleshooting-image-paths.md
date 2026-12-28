@@ -1,8 +1,8 @@
 ---
 title: "[Troubleshooting] Jekyll Blog Image Path & HTMLProofer Errors (Double Baseurl)"
 date: 2025-11-30 11:30:00 +0900
-categories: [Blogging, Troubleshooting]
-tags: [jekyll, chirpy, htmlproofer, github-pages, ci-cd]
+categories: [Development, Jekyll]
+tags: [jekyll, chirpy, github-pages, ci-cd, troubleshooting]
 description: "Resolving the 'internal image does not exist' error caused by double baseurl duplication in Jekyll Chirpy theme."
 image:
   path: assets/img/posts/troubleshooting/thumbnail.png

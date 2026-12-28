@@ -2,7 +2,7 @@
 
 > **범위:** 논문 리뷰 글의 섹션 구성, 출처 표기, 수치·표 검증. 공통 규칙은 [write-posts.md](../write-posts.md) 참고.
 > **대상:** 블로그 작성자.
-> **상태:** 구현 반영 — 기준일 2026-07-10.
+> **상태:** 구현 반영 — 기준일 2026-12-28.
 
 실제 블로그 글은 영어로 작성하며, 번역·재게시 또는 제3자 그림은 원출처와 재사용 조건을 명시합니다.
 
@@ -13,7 +13,7 @@
 
 | 글 | 분야 | OUTTA 원문(번역 출처) |
 | --- | --- | --- |
-| [DreamBooth](../../../_posts/2024-05-29-review-dreambooth.md) | Generative AI | [blog.outta.ai/73](https://blog.outta.ai/73) |
+| [DreamBooth](../../../_posts/2024-05-29-review-dreambooth.md) | Generative Models | [blog.outta.ai/73](https://blog.outta.ai/73) |
 | [UNet++](../../../_posts/2025-01-08-review-unet-plus-plus.md) | Medical AI | [blog.outta.ai/127](https://blog.outta.ai/127) |
 | [KAD (Knowledge-enhanced VLM)](../../../_posts/2024-12-28-review-knowledge-enhanced-vlm.md) | Medical AI | [blog.outta.ai/103](https://blog.outta.ai/103) |
 | [Data Contamination](../../../_posts/2025-08-23-review-data-contamination.md) | NLP | [blog.outta.ai/339](https://blog.outta.ai/339) |
@@ -75,7 +75,7 @@
 title: "[Paper Review] UNet++: Redesigning Skip Connections to Exploit Multiscale Features in Image Segmentation"
 date: 2025-01-08 00:00:00 +0900
 categories: [Paper Review, Medical AI]
-tags: [Segmentation, U-Net, Deep Learning, Architecture]
+tags: [image-segmentation, u-net, deep-learning, model-architecture]
 description: "A review of UNet++ (IEEE TMI 2020), a powerful evolution of the U-Net architecture for medical image segmentation."
 image:
   path: assets/img/posts/paper-reviews/unetpp-arch.png
@@ -87,7 +87,7 @@ math: true
 | 필드 | 리뷰 글에서의 관례 |
 | --- | --- |
 | `title` | `"[Paper Review] <논문 제목>"` 형식. 대괄호 때문에 따옴표 필수 |
-| `categories` | `[Paper Review, <분야>]`. 분야는 `Generative AI` / `Medical AI` / `NLP` 등 |
+| `categories` | `[Paper Review, <분야>]`. 분야는 `Generative Models` / `Medical AI` / `Computer Vision` / `NLP` 등 |
 | `canonical_url` | **기본은 생략**(self-canonical). OUTTA를 진짜 1차로 두고 *영어 글 색인을 포기할 때만* OUTTA URL을 넣습니다. OUTTA 출처 표시는 prompt-info로 충분 — **아래 SEO 주의** |
 | `image.path` | `assets/img/posts/paper-reviews/<slug>.png` (맨 앞 `/` 없음) |
 | `math: true` | 수식이 하나라도 있으면 추가(LR `$10^{-5}$`, loss `$L^1$` 등). 본문은 영어 |
@@ -137,7 +137,7 @@ math: true
 title: "[Paper Review] <Full Paper Title>"
 date: YYYY-MM-DD 00:00:00 +0900
 categories: [Paper Review, <Field>]
-tags: [<Tag1>, <Tag2>, <Tag3>]
+tags: [<tag-1>, <tag-2>, <tag-3>]
 description: "A review of <Paper> (<Venue> <Year>), <one-line summary>."
 image:
   path: assets/img/posts/paper-reviews/<slug>.png

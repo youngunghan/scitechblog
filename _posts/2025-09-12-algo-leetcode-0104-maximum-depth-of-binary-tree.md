@@ -2,7 +2,7 @@
 title: "[LeetCode] 104. Maximum Depth of Binary Tree"
 date: 2025-09-12 17:56:31 +0900
 categories: ['Algorithm', 'LeetCode']
-tags: ['Algorithm', 'LeetCode', 'Easy', 'Tree', 'DFS', 'Recursion']
+tags: [algorithm, leetcode, easy, tree, dfs, recursion]
 description: "Solution for LeetCode 104: Maximum Depth of Binary Tree"
 image:
   path: assets/img/posts/algo/leetcode_new.png

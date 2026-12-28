@@ -2,7 +2,7 @@
 title: "[LeetCode] 217. Contains Duplicate"
 date: 2025-09-12 08:12:49 +0900
 categories: ['Algorithm', 'LeetCode']
-tags: ['Algorithm', 'LeetCode', 'Easy', 'Hash Table', 'Array']
+tags: [algorithm, leetcode, easy, hash-table, array]
 description: "Solution for LeetCode 217: Contains Duplicate"
 image:
   path: assets/img/posts/algo/leetcode_new.png

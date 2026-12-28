@@ -2,7 +2,7 @@
 title: "[Troubleshooting] Mermaid Diagram Syntax Errors in Markdown PDF Export"
 date: 2025-12-24 13:15:00 +0900
 categories: [Development, Troubleshooting]
-tags: [mermaid, markdown, pdf, vscode, flowchart, html, syntax-error]
+tags: [mermaid, markdown, pdf, vscode, diagram]
 description: "Angle brackets in a Mermaid label can break a VS Code Markdown PDF export, because the diagram goes into HTML unescaped. Write #lt; and #gt; instead."
 image:
   path: assets/img/posts/troubleshooting/mermaid_thumbnail.png

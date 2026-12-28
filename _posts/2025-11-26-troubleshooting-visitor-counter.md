@@ -3,7 +3,7 @@ title: "Troubleshooting Visitor Counter Integration in Jekyll Chirpy"
 description: "Integrating a Busuanzi visitor counter into Jekyll Chirpy and getting it past CI/CD checks."
 date: 2025-11-26 17:00:00 +0900
 categories: [Development, Jekyll]
-tags: [jekyll, chirpy, visitor-counter, troubleshooting, busuanzi, ci-cd]
+tags: [jekyll, chirpy, troubleshooting, ci-cd]
 author: seoultech
 image:
   path: assets/img/posts/visitor-counter/final-counter.png

@@ -2,7 +2,7 @@
 title: "[Troubleshooting] Training MMDetection RTMDet on a Single 8 GB GPU: A Version-Pinning Survival Guide"
 date: 2026-06-13 00:00:00 +0900
 categories: [Development, Troubleshooting]
-tags: [mmdetection, rtmdet, pytorch, mmcv, cuda, single-gpu]
+tags: [mmdetection, rtmdet, pytorch, cuda, troubleshooting]
 description: "RTMDet trains great on one consumer GPU — once you survive the prebuilt-wheel lock, a pkg_resources crash, and a pip ResolutionImpossible (and debunk the SyncBN scare). The exact pins and fixes that worked."
 author: seoultech
 image:

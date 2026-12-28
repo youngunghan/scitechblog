@@ -1,8 +1,8 @@
 ---
 title: "[Paper Review] DreamBooth: Fine Tuning Text-to-Image Diffusion Models for Subject-Driven Generation"
 date: 2024-05-29 00:00:00 +0900
-categories: [Paper Review, Generative AI]
-tags: [Diffusion, Computer Vision, Personalization, Google Research]
+categories: [Paper Review, Generative Models]
+tags: [diffusion-models, computer-vision, text-to-image]
 description: "A deep dive into DreamBooth (CVPR 2023), a method for personalizing text-to-image diffusion models with just a few subject images."
 image:
   path: assets/img/posts/paper-reviews/dreambooth-teaser.png

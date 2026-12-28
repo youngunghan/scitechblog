@@ -2,7 +2,7 @@
 title: "[LeetCode] 125. Valid Palindrome"
 date: 2025-09-12 09:12:17 +0900
 categories: ['Algorithm', 'LeetCode']
-tags: ['Algorithm', 'LeetCode', 'Easy', 'Two Pointers', 'String']
+tags: [algorithm, leetcode, easy, two-pointers, string]
 description: "Solution for LeetCode 125: Valid Palindrome"
 image:
   path: assets/img/posts/algo/leetcode_new.png

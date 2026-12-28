@@ -2,7 +2,7 @@
 title: "UML Communication Diagram vs Sequence Diagram: When to Use Which"
 date: 2025-12-24 14:00:00 +0900
 categories: [Development, UML]
-tags: [uml, diagram, communication-diagram, sequence-diagram, mermaid, documentation]
+tags: [uml, diagram, mermaid, documentation]
 description: "A practical comparison of UML Communication Diagrams and Sequence Diagrams with real-world use cases."
 image:
   path: assets/img/posts/troubleshooting/uml_comparison_thumbnail.png

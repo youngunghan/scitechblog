@@ -2,7 +2,7 @@
 
 > **범위:** 모델 실험·시스템 구축 글의 구조와 재현성 검증. 공통 규칙은 [write-posts.md](../write-posts.md) 참고.
 > **대상:** 블로그 작성자.
-> **상태:** 구현 반영 — 기준일 2026-07-10.
+> **상태:** 구현 반영 — 기준일 2026-12-28.
 
 대상 글 유형:
 
@@ -129,12 +129,12 @@ $$
 
 ## 7. Front matter 예시
 
-`categories`는 `[대분류, 소분류]` 2단계. 프로젝트/엔지니어링 글의 대분류는 보통 `AI` 또는 `DevOps`입니다(소분류 예: `Bioinformatics`, `Medical Imaging`, `CI/CD`). **수식이 있으면 `math: true`**(모델/실험 글은 수식이 들어갈 가능성이 높으니 필요 여부를 확인), 아키텍처·파이프라인 다이어그램이 있으면 `mermaid: true`.
+`categories`는 `[대분류, 소분류]` 2단계. 프로젝트/엔지니어링 글의 대분류는 보통 `AI` 또는 `DevOps`입니다(소분류 예: `Bioinformatics`, `Medical AI`, `CI/CD`). **수식이 있으면 `math: true`**(모델/실험 글은 수식이 들어갈 가능성이 높으니 필요 여부를 확인), 아키텍처·파이프라인 다이어그램이 있으면 `mermaid: true`.
 
 | 글 | categories | math | mermaid |
 | --- | --- | --- | --- |
 | ESM2 변이 분류 | `[AI, Bioinformatics]` | true | (불필요) |
-| MRI skull mask | `[AI, Medical Imaging]` | true | true |
+| MRI skull mask | `[AI, Medical AI]` | true | true |
 | FastAPI CI/CD | `[DevOps, CI/CD]` | true | (이미지로 대체) |
 
 ## 8. 영어 본문 템플릿
@@ -145,7 +145,7 @@ $$
 ---
 title: "Building <X> with <Method/Stack>"
 date: 2026-01-15 00:00:00 +0900
-categories: [AI, Medical Imaging]
+categories: [AI, Medical AI]
 tags: [tag1, tag2, tag3]
 description: "One-sentence summary with the headline result (e.g., IoU 0.98 with 5 labeled images)."
 author: seoultech

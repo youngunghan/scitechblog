@@ -3,7 +3,7 @@ title: "Complete Guide to Setting Up a Tauri Project with M1 Mac"
 description: "A step-by-step guide to setting up a Tauri v2 desktop app with a Vite frontend on an Apple Silicon (M1) Mac."
 date: 2024-11-12 00:00:00 +0900
 categories: [Development, Tauri]
-tags: [tauri, react, vue, rust, m1-mac, desktop-app]
+tags: [tauri, react, vue, rust]
 author: seoultech
 image:
   path: assets/img/posts/tauri-setup/my_tauri_app.png

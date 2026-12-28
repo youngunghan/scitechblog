@@ -3,7 +3,7 @@ title: "Polishing Jekyll Chirpy: Fixing UI Glitches and Content Visibility"
 description: "Fixing small UI glitches and content-visibility issues while polishing a Jekyll Chirpy blog."
 date: 2025-11-26 18:00:00 +0900
 categories: [Development, Jekyll]
-tags: [jekyll, chirpy, troubleshooting, ui-ux, markdown]
+tags: [jekyll, chirpy, troubleshooting, markdown]
 author: seoultech
 image:
   path: assets/img/posts/polishing/badges-fix.png

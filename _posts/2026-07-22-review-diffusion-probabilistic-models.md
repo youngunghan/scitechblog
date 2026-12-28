@@ -1,8 +1,8 @@
 ---
 title: "[Paper Review] Deep Unsupervised Learning using Nonequilibrium Thermodynamics"
 date: 2026-07-22 10:30:00 +0900
-categories: [Paper Review, Generative AI]
-tags: [diffusion-models, generative-ai, variational-bound, nonequilibrium-thermodynamics, classifier-guidance, icml]
+categories: [Paper Review, Generative Models]
+tags: [diffusion-models, generative-models, variational-bound, classifier-guidance]
 description: "A review of Sohl-Dickstein et al.'s Deep Unsupervised Learning using Nonequilibrium Thermodynamics (ICML 2015, arXiv:1503.03585), read from an implementer's seat after auditing a broken reimplementation of it."
 author: seoultech
 image:

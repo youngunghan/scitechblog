@@ -2,7 +2,7 @@
 
 > **범위:** 파일명, front matter, 이미지, 수식과 게시 전 검증. 글 유형별 구성은 [§6 글 유형별 가이드](#6-글-유형별-가이드) 참고.
 > **대상:** 블로그 작성자.
-> **상태:** 구현 반영 — 기준일 2026-07-10.
+> **상태:** 구현 반영 — 기준일 2026-12-28.
 
 ## 1. 파일 생성
 
@@ -14,8 +14,8 @@
 |---|---:|---|
 | `title` | ✅ | 화면과 SEO에 표시할 영어 제목 |
 | `date` | ✅ | `YYYY-MM-DD HH:MM:SS +0900` |
-| `categories` | ✅ | 대분류·소분류 최대 2개 |
-| `tags` | ✅ | 기존 표기와 충돌하지 않는 태그 목록 |
+| `categories` | ✅ | 대분류·소분류 최대 2개. 대분류는 `Algorithm`, `AI`, `Paper Review`, `Development`, `DevOps`, `SQL` 6개 축만 사용 (`Generative Models`·`Medical AI` 통일) |
+| `tags` | ✅ | 소문자 `kebab-case`(`^[a-z0-9]+(?:-[a-z0-9]+)*$`) 통일, 기존 표기와 충돌하지 않는 태그 목록 |
 | `description` | ✅ | 검색 결과용 간결한 요약 |
 | `author` | 조건부 | `_data/authors.yml`의 키. 기본 저자 사용 시 생략 가능 |
 | `image.path` | 권장 | `/` 없이 `assets/img/posts/...` |

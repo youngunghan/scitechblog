@@ -2,7 +2,7 @@
 title: "Testing a Hypothesis Cheaply: Weakening the Discriminator Did Not Help in Four Runs"
 date: 2026-06-18 12:00:00 +0900
 categories: [AI, Generative Models]
-tags: [gan, clip, text-to-image, fid, training-stability, ema, ttur, pytorch]
+tags: [gan, clip, text-to-image, fid, training-stability, pytorch]
 description: "Our text-to-image GAN peaked at epoch 20 then degraded. Three single-seed intervention configurations using EMA, separate learning rates, label smoothing, and, in two cases, fewer discriminator updates did not robustly improve the same-N FID estimate over a baseline."
 author: seoultech
 image:

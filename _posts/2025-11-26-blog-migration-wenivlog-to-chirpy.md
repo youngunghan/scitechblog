@@ -3,7 +3,7 @@ title: "Migrating Tech Blog from WENIVLOG to Jekyll Chirpy Theme"
 description: "Migrating a tech blog from WENIVLOG to the Jekyll Chirpy theme on GitHub Pages."
 date: 2025-11-26 00:00:00 +0900
 categories: [Development, Jekyll]
-tags: [jekyll, chirpy, github-pages, blog-migration, static-site]
+tags: [jekyll, chirpy, github-pages]
 author: seoultech
 image:
   path: assets/img/migration/final-site.png

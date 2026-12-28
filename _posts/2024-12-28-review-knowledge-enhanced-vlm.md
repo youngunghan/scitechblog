@@ -2,7 +2,7 @@
 title: "[Paper Review] Knowledge-enhanced Visual-Language Pre-training on Chest Radiology Images"
 date: 2024-12-28 00:00:00 +0900
 categories: [Paper Review, Medical AI]
-tags: [VLM, Medical Imaging, Pre-training, Knowledge Graph]
+tags: [vlm, medical-imaging, pre-training, knowledge-graph]
 description: "Review of Knowledge-enhanced Auto Diagnosis (KAD), a model that integrates medical domain knowledge into vision-language pre-training."
 image:
   path: assets/img/posts/paper-reviews/kad-overview.png

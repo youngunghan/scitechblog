@@ -2,7 +2,7 @@
 title: "Can DiffAugment Break the FID-160 Ceiling? A Limited-Data Remedy on a 2,490-Image CLIP-GAN"
 date: 2026-06-19 09:00:00 +0900
 categories: [AI, Generative Models]
-tags: [gan, diffaugment, clip, text-to-image, fid, data-efficiency, pytorch]
+tags: [gan, diffaugment, clip, text-to-image, fid, pytorch]
 description: "After a discriminator-balance sweep did not help, one DiffAugment run lowered the same-N subset FID estimate from 163 to 118.5 and showed no comparable late degradation through the last evaluated checkpoint."
 author: seoultech
 image:

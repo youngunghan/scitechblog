@@ -2,7 +2,7 @@
 title: "[LeetCode] 1. Two Sum"
 date: 2025-11-27 00:00:00 +0900
 categories: [Algorithm, LeetCode]
-tags: [Algorithm, LeetCode, Easy, Array, Hash Table]
+tags: [algorithm, leetcode, easy, array, hash-table]
 description: "Solution for LeetCode 1: Two Sum"
 image:
   path: assets/img/posts/algo/leetcode_new.png

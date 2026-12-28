@@ -3,7 +3,7 @@ title: "[Troubleshooting] PlantUML Diagram Layout Optimization: From Grid to Ver
 description: "Optimizing PlantUML diagram layout: from a grid with detouring arrows to a narrow vertical stack."
 date: 2026-01-07 14:00:00 +0900
 categories: [Development, Troubleshooting]
-tags: [plantuml, documentation, layout, troubleshooting, visualization, grid-layout]
+tags: [plantuml, documentation, troubleshooting, diagram]
 author: seoultech
 image:
   path: assets/img/posts/plantuml-layout-optimization/blog_fig_03_vertical_success.png

@@ -2,7 +2,7 @@
 title: "When 0.91 mAP Still Fails: Fixing Safety-Gear False Positives with Empty-GT Negatives"
 date: 2026-06-11 00:00:00 +0900
 categories: [AI, Computer Vision]
-tags: [object-detection, rtmdet, mmdetection, false-positives, dataset-bias, hard-negative-mining]
+tags: [object-detection, rtmdet, mmdetection, dataset-bias, hard-negative-mining]
 description: "A safety-gear detector scored 0.91 mAP yet fired 'helmet_off' on helmeted workers. Here is the diagnosis, and what changed with empty-GT negatives: external false positives fell from 61 to 21, with no measured loss on the AIHub in-clip validation mAP."
 author: seoultech
 image:

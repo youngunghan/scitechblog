@@ -1,8 +1,8 @@
 ---
 title: "[Troubleshooting] Fixing Broken LaTeX Rendering in Jekyll Chirpy"
 date: 2025-12-01 16:30:00 +0900
-categories: [Blogging, Troubleshooting]
-tags: [jekyll, chirpy, latex, mathjax, automation, python]
+categories: [Development, Jekyll]
+tags: [jekyll, chirpy, latex, python, troubleshooting]
 description: "Resolving the issue where MathJax formulas display as raw text by automating the front matter configuration."
 image:
   path: assets/img/posts/troubleshooting/latex_thumbnail.png

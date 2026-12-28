@@ -2,7 +2,7 @@
 title: "[Paper Review] RTMDet: An Empirical Study of Designing Real-Time Object Detectors"
 date: 2026-06-12 00:00:00 +0900
 categories: [Paper Review, Computer Vision]
-tags: [object-detection, rtmdet, real-time, cspnext, label-assignment, mmdetection]
+tags: [object-detection, rtmdet, mmdetection]
 description: "A review of RTMDet (arXiv 2022): a real-time detector that reaches 52.8% COCO AP at 300+ FPS through systematic design choices, and extends cleanly to instance segmentation and rotated detection."
 author: seoultech
 image:

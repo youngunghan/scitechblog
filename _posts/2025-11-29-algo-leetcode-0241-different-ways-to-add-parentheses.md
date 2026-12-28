@@ -2,7 +2,7 @@
 title: "[LeetCode] 241. Different Ways to Add Parentheses"
 date: 2025-11-29 05:17:21 +0900
 categories: ['Algorithm', 'LeetCode']
-tags: ['Algorithm', 'LeetCode', 'Medium', 'Divide and Conquer', 'Recursion', 'Memoization']
+tags: [algorithm, leetcode, medium, divide-and-conquer, recursion, dynamic-programming]
 description: "Solution for LeetCode 241: Different Ways to Add Parentheses"
 image:
   path: assets/img/posts/algo/leetcode_new.png

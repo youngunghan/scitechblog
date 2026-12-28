@@ -2,7 +2,7 @@
 title: "API Test Scenario Documentation Best Practices"
 date: 2025-12-24 15:00:00 +0900
 categories: [Development, Testing]
-tags: [api, testing, documentation, mermaid, diagram, best-practices]
+tags: [testing, documentation, mermaid, diagram, best-practices]
 description: "How to document API test scenarios effectively using diagrams and structured formats."
 image:
   path: assets/img/posts/troubleshooting/test_documentation_thumbnail.png

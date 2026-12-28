@@ -2,7 +2,7 @@
 title: "Your Loss Converged. The Model Learned Two Numbers."
 date: 2026-07-22 08:00:00 +0900
 categories: [AI, Generative Models]
-tags: [diffusion-models, generative-models, mnist, reproducibility, negative-results, pytorch]
+tags: [diffusion-models, generative-models, reproducibility, negative-results, pytorch]
 description: "A 329M-parameter MNIST diffusion reimplementation's validation loss plateaued at 0.9425 -- the analytic NLL of the best constant two-scalar Gaussian. The forward posterior was missing from the image path entirely; after fixing it, the denoiser demonstrably recovers digits, but full unconditional MNIST generation still doesn't work."
 author: seoultech
 image:

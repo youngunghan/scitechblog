@@ -2,7 +2,7 @@
 title: "[Paper Review] Investigating Data Contamination for Pre-training Language Models"
 date: 2025-08-23 00:00:00 +0900
 categories: [Paper Review, NLP]
-tags: [LLM, Data Contamination, Evaluation, Pre-training]
+tags: [llm, data-contamination, model-evaluation, pre-training]
 description: "Review of a critical study on data contamination in LLMs, questioning whether performance gains are due to memorization of test data."
 image:
   path: assets/img/posts/paper-reviews/contamination-factor.png

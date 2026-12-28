@@ -2,7 +2,7 @@
 title: "[LeetCode] 9. Palindrome Number"
 date: 2025-09-13 13:55:54 +0900
 categories: ['Algorithm', 'LeetCode']
-tags: ['Algorithm', 'LeetCode', 'Easy', 'Math']
+tags: [algorithm, leetcode, easy, math]
 description: "Solution for LeetCode 9: Palindrome Number"
 image:
   path: assets/img/posts/algo/leetcode_new.png

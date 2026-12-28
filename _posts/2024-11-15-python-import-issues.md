@@ -1,8 +1,8 @@
 ---
 title: "ModuleNotFoundError in a Python src Layout? Three Fixes Compared"
 date: 2024-11-15 00:00:00 +0900
-categories: [Python, Development]
-tags: [python, import, pythonpath, module, project-structure]
+categories: [Development, Python]
+tags: [python, pythonpath, troubleshooting]
 description: "Resolving ModuleNotFoundError in a src-layout Python project using PYTHONPATH, python -m, and editable installs."
 author: seoultech
 image:
