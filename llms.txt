@@ -14,6 +14,7 @@
 ## Selected 2026 Research & Audit Posts
 
 - [Same Two Masks, HD95 of 0 mm in MedPy and 46 mm in MONAI](https://youngunghan.github.io/scitechblog/posts/hd95-medpy-monai/): Evaluation audit of HD95 formula, missed-organ handling, and voxel-spacing discrepancies across MedPy and MONAI.
+- [Why F1 = 90% on Event-Only Clips Still Fails in Rail CCTV — and What Specificity Changes](https://youngunghan.github.io/scitechblog/posts/event-f1-blind-spot-cctv-specificity/): Metric audit of event-only F1 blind spots, normal-scenario Specificity counting units, exact rational error budgets, and maximum bipartite matching in rail CCTV.
 - [Why RTSP Reconnects Shift Event Timestamps by Whole GOPs — and How to Bound Clock Recovery](https://youngunghan.github.io/scitechblog/posts/rtsp-reconnect-gop-clock-drift/): Systems analysis of keyframe-aligned RTSP reconnect clock drift, PTS-grid origin recovery, MP4 `stss` GOP validation, and downstream state-machine hazards in rail safety video analytics.
 - [Held-Out in Name Only: Two Leaks and a Confound in My Detector's Evaluation](https://youngunghan.github.io/scitechblog/posts/detector-evaluation-leakage-self-audit/): Self-audit uncovering evaluation leakage and confounds in object detection.
 - [When 0.91 mAP Still Fails: Fixing Safety-Gear False Positives with Empty-GT Negatives](https://youngunghan.github.io/scitechblog/posts/rtmdet-safety-gear-false-positives/): Diagnosing and fixing industrial safety-gear false positives in RTMDet.
