@@ -5,7 +5,7 @@ categories: [Paper Review, Medical AI]
 tags: [vlm, medical-imaging, pre-training, knowledge-graph]
 description: "Review of Knowledge-enhanced Auto Diagnosis (KAD), a model that integrates medical domain knowledge into vision-language pre-training."
 image:
-  path: assets/img/posts/paper-reviews/kad-overview.png
+  path: assets/img/posts/paper-reviews/kad-overview.webp
   alt: KAD Overview
 author: seoultech
 ---
@@ -32,7 +32,7 @@ Recent vision-language models (e.g., CLIP) have shown great success in general d
 
 This paper introduces **Knowledge-enhanced Auto Diagnosis (KAD)**, a novel framework that integrates structured medical knowledge into vision-language pre-training. KAD leverages the **Unified Medical Language System (UMLS)** to guide the learning of visual representations, enabling the model to better understand complex medical concepts and relationships.
 
-![KAD Overview](/assets/img/posts/paper-reviews/kad-overview.png)
+![KAD Overview](/assets/img/posts/paper-reviews/kad-overview.webp)
 _Figure 1: Overview of the KAD framework: (a) the medical knowledge base, (b) the knowledge encoder trained on it, (c) the pre-training stage that aligns chest X-rays with extracted clinical entities and trains the Disease Query Network, and (d) zero-shot inference with a disease name as the query. Fig. 1 of [Zhang et al. (2023)](https://doi.org/10.1038/s41467-023-40260-7), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); resized._
 
 ## Context / Related Work
@@ -82,7 +82,7 @@ A key strength of KAD is its zero-shot and few-shot capabilities.
 ![KAD Data Efficiency](/assets/img/posts/paper-reviews/kad-data-efficiency.png)
 _Figure 2: AUC and F1 on ChestXray14 (macro average over the diseases) when 0%, 1%, 10% and 100% of the labeled data is used for fine-tuning. KAD (red) is highest at every ratio; at 0% (zero-shot) only the image-text models have bars. Fig. 3 of [Zhang et al. (2023)](https://doi.org/10.1038/s41467-023-40260-7), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); unchanged._
 
-![KAD Qualitative Results](/assets/img/posts/paper-reviews/kad-results-qualitative.png)
+![KAD Qualitative Results](/assets/img/posts/paper-reviews/kad-results-qualitative.webp)
 _Figure 3: Zero-shot attention maps on randomly chosen ChestX-Det10 samples. In each half, the first column is the input X-ray with the radiologists' boxes in red; the other three are attention maps from KAD, KAD-512 and KAD-1024 (higher input resolutions), with red for high and blue for low attention. The authors report that the attended regions match the radiologists' diagnoses well; in these samples, some hot spots also fall outside the boxes. Fig. 6 of [Zhang et al. (2023)](https://doi.org/10.1038/s41467-023-40260-7), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); resized._
 
 ---

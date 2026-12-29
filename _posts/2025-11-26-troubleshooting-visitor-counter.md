@@ -6,7 +6,7 @@ categories: [Development, Jekyll]
 tags: [jekyll, chirpy, troubleshooting, ci-cd]
 author: seoultech
 image:
-  path: assets/img/posts/visitor-counter/final-counter.png
+  path: assets/img/posts/visitor-counter/final-counter.webp
   alt: Final Visitor Counter Design
 ---
 

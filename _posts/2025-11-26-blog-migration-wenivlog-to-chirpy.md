@@ -6,7 +6,7 @@ categories: [Development, Jekyll]
 tags: [jekyll, chirpy, github-pages]
 author: seoultech
 image:
-  path: assets/img/migration/final-site.png
+  path: assets/img/migration/final-site.webp
   alt: Migrated Blog Homepage
 ---
 
@@ -450,7 +450,7 @@ HOME → ABOUT → CHALLENGE → CATEGORIES → TAGS → ARCHIVES
 - Responsive design
 - SEO optimization
 
-![Final Site](/assets/img/migration/final-site.png)
+![Final Site](/assets/img/migration/final-site.webp)
 
 ### Deployment Metrics
 

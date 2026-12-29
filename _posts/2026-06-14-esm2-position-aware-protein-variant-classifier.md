@@ -6,7 +6,7 @@ categories: [AI, Bioinformatics]
 tags: [esm2, protein-language-model, bioinformatics, pytorch, model-evaluation]
 author: seoultech
 image:
-  path: assets/img/posts/protein-classifier/cover_v3.png
+  path: assets/img/posts/protein-classifier/cover_v3.webp
   alt: Protein Structure with Highlighted Mutation Analysis
 math: true
 mermaid: true

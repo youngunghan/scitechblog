@@ -5,7 +5,7 @@ categories: ['Algorithm', 'Practice']
 tags: [algorithm, implementation, simulation, array]
 description: "Two equivalent ways to sum Minesweeper numbers on a grid in Python. Scanning from the mines is much faster when they are rare."
 image:
-  path: assets/img/posts/algo/math.png
+  path: assets/img/posts/algo/math.webp
   alt: "Counting Adjacent Mines in a Grid (Minesweeper Numbers) in Python"
 author: seoultech
 math: true

@@ -6,7 +6,7 @@ categories: [SQL, Patterns]
 tags: [sql, cte, window-function]
 description: "A reusable SQL pattern for aggregating entities within groups and returning all ties at the top rank."
 image:
-  path: assets/img/posts/algo/math.png
+  path: assets/img/posts/algo/math.webp
   alt: "Tie-aware top-per-group SQL pattern"
 author: seoultech
 mermaid: true

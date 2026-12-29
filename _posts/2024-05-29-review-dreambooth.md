@@ -5,7 +5,7 @@ categories: [Paper Review, Generative Models]
 tags: [diffusion-models, computer-vision, text-to-image]
 description: "A deep dive into DreamBooth (CVPR 2023), a method for personalizing text-to-image diffusion models with just a few subject images."
 image:
-  path: assets/img/posts/paper-reviews/dreambooth-teaser.png
+  path: assets/img/posts/paper-reviews/dreambooth-teaser.webp
   alt: DreamBooth Teaser
 author: seoultech
 math: true
@@ -33,7 +33,7 @@ Large text-to-image models have achieved remarkable success in synthesizing dive
 
 In this paper, the authors present a new approach for **"personalization"** of text-to-image diffusion models. Given just a few images (typically 3-5) of a subject, the method fine-tunes a pre-trained text-to-image model to bind a unique identifier with that specific subject. This allows the synthesis of photorealistic images of the subject in diverse scenes, poses, and lighting conditions.
 
-![DreamBooth Teaser](/assets/img/posts/paper-reviews/dreambooth-teaser.png)
+![DreamBooth Teaser](/assets/img/posts/paper-reviews/dreambooth-teaser.webp)
 _Figure 1: DreamBooth can synthesize the subject (e.g., a specific dog) in various novel contexts while preserving its key identity features. Fig. 1 of [Ruiz et al. (2023)](https://arxiv.org/abs/2208.12242), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); resized._
 
 ## Introduction
@@ -49,7 +49,7 @@ The closest comparable work is **Textual Inversion**, which the paper calls conc
 ## Method
 The core idea is to represent a given subject with a rare token identifier and fine-tune a pre-trained, diffusion-based text-to-image framework.
 
-![DreamBooth Method](/assets/img/posts/paper-reviews/dreambooth-method.png)
+![DreamBooth Method](/assets/img/posts/paper-reviews/dreambooth-method.webp)
 _Figure 2: The DreamBooth fine-tuning process. The subject images train the model with the prompt "A [V] dog" under a reconstruction loss. At the same time, images that the frozen model generated from "A dog" supervise the same weights under the class-specific prior preservation loss. Fig. 3 of [Ruiz et al. (2023)](https://arxiv.org/abs/2208.12242), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); resized._
 
 ### Class-specific Prior Preservation Loss
@@ -81,7 +81,7 @@ _Table 1: Quantitative comparison of subject and prompt fidelity. DreamBooth out
 
 The paper also ran a user study, with both methods on Stable Diffusion (Table 2 of the paper). It had one study for subject fidelity and one for prompt fidelity, each with 72 users and 1,800 answers. By majority vote, users preferred DreamBooth over Textual Inversion 68% to 22% on subject fidelity and 81% to 12% on prompt fidelity; the rest were undecided.
 
-![DreamBooth Results](/assets/img/posts/paper-reviews/dreambooth-results.png)
+![DreamBooth Results](/assets/img/posts/paper-reviews/dreambooth-results.webp)
 _Figure 3: Comparison with Textual Inversion on one vase. Top row: the four input images. Below: DreamBooth with Imagen, DreamBooth with Stable Diffusion, and Textual Inversion with Stable Diffusion. In those three rows the prompts, left to right, put the vase in the snow, on the beach, in the jungle, and with the Eiffel Tower in the background. The authors find DreamBooth stronger in both subject and prompt fidelity. Fig. 4 of [Ruiz et al. (2023)](https://arxiv.org/abs/2208.12242), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); unchanged._
 
 ### Evaluation Metrics

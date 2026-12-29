@@ -6,7 +6,7 @@ categories: [DevOps, CI/CD]
 tags: [fastapi, github-actions, aws-ec2, docker]
 author: seoultech
 image:
-  path: assets/img/posts/cicd-pipeline/cicd_architecture_1764065137677.png
+  path: assets/img/posts/cicd-pipeline/cicd_architecture_1764065137677.webp
   alt: CI/CD Architecture Diagram
 ---
 
@@ -24,7 +24,7 @@ This post documents my experience building an automated CI/CD pipeline for a Fas
 
 The pipeline architecture follows a standard CI/CD flow:
 
-![CI/CD Architecture](/assets/img/posts/cicd-pipeline/cicd_architecture_1764065137677.png)
+![CI/CD Architecture](/assets/img/posts/cicd-pipeline/cicd_architecture_1764065137677.webp)
 
 **Tech Stack:**
 - **Application**: FastAPI + MySQL (Docker Compose)
