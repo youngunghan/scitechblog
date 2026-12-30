@@ -2,7 +2,7 @@
 
 > **범위:** 공개 가능한 Jekyll·사이트 설정 키. 정본은 [_config.yml](../../_config.yml)이며 시크릿 값은 다루지 않음.
 > **대상:** 개발자 · 운영자.
-> **상태:** 구현 반영 — 기준일 2026-12-28.
+> **상태:** 구현 반영 — 기준일 2026-12-30.
 
 ## 1. 사이트 식별
 
@@ -35,12 +35,20 @@
 
 ## 5. 방문자 카운터 / 웹 분석 (GoatCounter)
 
-Chirpy 테마에 내장된 GoatCounter 연동이 **2026-07-14부로 활성화**되었고, **2026-12-28부로 레거시 Busuanzi 사이드바 카운터를 제거해 GoatCounter로 단일화**했습니다. 사이트 코드는 `scitechblog`이며, 대시보드는 https://scitechblog.goatcounter.com/ 입니다. 대시보드의 "Allow adding visitor counts on your website" 옵션도 켜져 있음을 확인했습니다(`curl https://scitechblog.goatcounter.com/counter/TOTAL.json` → HTTP 200).
+Chirpy 테마에 내장된 GoatCounter 연동은 **2026-07-14부로 활성화**했습니다. 사이트 코드는 `scitechblog`이며, 대시보드는 https://scitechblog.goatcounter.com/ 입니다. 대시보드의 "Allow adding visitor counts on your website" 옵션도 켜져 있음을 확인했습니다(`curl https://scitechblog.goatcounter.com/counter/TOTAL.json` → HTTP 200). 전역 추적과 글별 카운터 외에, 두 설정이 모두 있으면 모든 페이지의 사이드바에 "Total Views" 상자가 표시됩니다([사이드바 합산 카운터](#사이드바-total-views-합산-카운터)).
 
 | 설정 | 타입 | 현재 값 | 의미 |
 |---|---|---|---|
 | `analytics.goatcounter.id` | string | `scitechblog` | GoatCounter 사이트 코드(`https://<id>.goatcounter.com`의 `<id>`). 사이트 전역 추적 스크립트(`_includes/analytics/goatcounter.html`)가 `_includes/head.html`을 통해 모든 페이지에 삽입됨 |
-| `pageviews.provider` | string | `goatcounter` | 글별 조회수 표시 provider. 현재 `goatcounter`만 지원 |
+| `pageviews.provider` | string | `goatcounter` | 글별 조회수와 사이드바 합산 카운터 provider. 현재 `goatcounter`만 지원하며 사이드바 상자는 `analytics.goatcounter.id`도 필요 |
+
+### 사이드바 Total Views 합산 카운터
+
+**2026-12-30부터** 사이드바에 "Total Views" 상자를 다시 표시합니다. 구현은 `_includes/sidebar.html`과 `_includes/pageviews/goatcounter-total.html`에 있으며, `pageviews.provider: goatcounter`와 `analytics.goatcounter.id`가 모두 설정되어야 합니다.
+
+표시값은 제거한 Busuanzi 카운터에서 2026-12-24에 마지막으로 읽은 합계 **3,554**와 `https://<id>.goatcounter.com/counter/TOTAL.json?start=2026-12-24` 응답에 있는 `count`를 더한 값입니다. 이는 하나의 측정값이 아니라 두 집계의 합입니다. Busuanzi는 페이지 로드를 셌고 GoatCounter는 방문을 세므로, 같은 방문자가 같은 페이지를 8시간 안에 다시 열면 한 번으로 셉니다([GoatCounter 세션 설명](https://www.goatcounter.com/help/sessions)). 2026-12-24 방문은 양쪽에 포함될 수 있습니다. 상자 툴팁에도 두 부분의 합임을 표시합니다.
+
+응답을 사용할 수 없으면 `3,554+`를 유지합니다. 카운터 응답은 최대 4시간 오래된 값일 수 있으며([GoatCounter visitor counter](https://www.goatcounter.com/help/visitor-counter)), `assets/js/data/swconf.js`가 `/counter/` 아래 요청을 서비스워커 캐시에서 제외합니다. 시작 숫자와 날짜는 `_includes/pageviews/goatcounter-total.html` 맨 위에서 바꾸며, 이를 변경할 때는 테스트에 적힌 현재 시작 숫자와 날짜 및 그에 따른 합산값도 함께 바꿉니다. 검증할 때는 저장소 루트에서 먼저 `bash tools/test.sh`를 실행해 사이트를 빌드한 뒤, 같은 루트에서 `node --test tools/total-views.test.mjs`를 실행합니다.
 
 ### 활성화 내역 (참고: 활성화 당시 확인한 동작 경로)
 
@@ -59,6 +67,6 @@ Chirpy 테마에 내장된 GoatCounter 연동이 **2026-07-14부로 활성화**�
 
 ### 레거시 Busuanzi 제거 이력 (2026-12-28)
 
-- 기존 사이드바(`_includes/sidebar.html`)의 `busuanzi.ibruce.info` "Total Views" 블록(`#busuanzi_container_site_pv`, `#busuanzi_value_site_pv`, 수동 폴백 값 `3554+`)은 잦은 `502` 응답·EasyPrivacy 차단·중복 외부 스크립트 비용 때문에 **2026-12-28에 제거**했고, 사이트 전역 분석과 글별 조회수는 GoatCounter(`scitechblog`) 하나로 운영합니다.
+- 기존 사이드바(`_includes/sidebar.html`)의 `busuanzi.ibruce.info` "Total Views" 블록(`#busuanzi_container_site_pv`, `#busuanzi_value_site_pv`, 수동 폴백 값 `3554+`)은 잦은 `502` 응답·EasyPrivacy 차단·중복 외부 스크립트 비용 때문에 **2026-12-28에 제거**했고, 사이트 전역 분석과 글별 조회수는 GoatCounter(`scitechblog`) 하나로 운영합니다. 합산 상자는 [사이드바 Total Views 합산 카운터](#사이드바-total-views-합산-카운터)에 설명한 방식으로 2026-12-30에 다시 추가했습니다.
 - 과거 트러블슈팅 기록([2025-11-26 트러블슈팅 글](../../_posts/2025-11-26-troubleshooting-visitor-counter.md))과 작성 가이드 문서는 역사적 참고 자료로 그대로 두었습니다.
 - `THIRD_PARTY_NOTICES.md`는 번들/vendored 코드(Chirpy 테마, 논문 그림, npm/gem 의존성) 범위만 다룹니다. GoatCounter는 외부 호스팅 스크립트를 브라우저가 직접 불러오는 방식(런타임 원격 호출)이라 이 범위 밖이며 별도 고지 항목을 추가하지 않았습니다.
