@@ -11,6 +11,10 @@
 - [Categories](https://youngunghan.github.io/scitechblog/categories/): Posts grouped by topic.
 - [Tags](https://youngunghan.github.io/scitechblog/tags/): Posts indexed by tag.
 
+## Selected 2027 Research & Audit Posts
+
+- [Lower MAPE, 2.7x Higher Cost: Auditing Forecast Metrics Under Asymmetric Rail Inventory Penalties](https://youngunghan.github.io/scitechblog/posts/mape-vs-asymmetric-inventory-cost/): Railroad Science #3 auditing MAPE (-1)-median bias, accuracy-cost inversion under Newsvendor loss, intermittent-demand WAPE/sMAPE collapse, and heteroscedastic HiGHS LP quantile regression.
+
 ## Selected 2026 Research & Audit Posts
 
 - [Same Two Masks, HD95 of 0 mm in MedPy and 46 mm in MONAI](https://youngunghan.github.io/scitechblog/posts/hd95-medpy-monai/): Evaluation audit of HD95 formula, missed-organ handling, and voxel-spacing discrepancies across MedPy and MONAI.
