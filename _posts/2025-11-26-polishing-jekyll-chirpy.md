@@ -6,7 +6,7 @@ categories: [Development, Jekyll]
 tags: [jekyll, chirpy, troubleshooting, markdown]
 author: seoultech
 image:
-  path: assets/img/posts/polishing/badges-fix.png
+  path: assets/img/posts/polishing/badges-fix.webp
   alt: "Placeholder badges: in a paragraph two of them overlap and two drift apart; in a flex div the gaps are equal"
 ---
 

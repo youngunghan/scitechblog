@@ -6,7 +6,7 @@ tags: [mri, image-segmentation, opencv, medical-imaging]
 description: "A classical image processing baseline reached IoU 0.9795 on 5 MRI slices, but the result came with important validation caveats."
 author: seoultech
 image:
-  path: assets/img/posts/skull-mask/cover.png
+  path: assets/img/posts/skull-mask/cover.webp
   alt: "Schematic drawing, not MRI data, of a head slice in four stages: input, Otsu threshold, largest inner bright component, and the mask after dilation and hole filling"
 math: true
 mermaid: true

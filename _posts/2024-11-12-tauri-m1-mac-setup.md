@@ -6,7 +6,7 @@ categories: [Development, Tauri]
 tags: [tauri, react, vue, rust]
 author: seoultech
 image:
-  path: assets/img/posts/tauri-setup/my_tauri_app.png
+  path: assets/img/posts/tauri-setup/my_tauri_app.webp
   alt: Tauri Application Setup
 ---
 
@@ -362,9 +362,9 @@ Cargo creates the native binary with executable permissions. A routine `chmod +x
 
 `npm run tauri dev` opens the app window.
 
-![The My Tauri App window showing the Vite + React starter page](/assets/img/posts/tauri-setup/my_tauri_app.png)
+![The My Tauri App window showing the Vite + React starter page](/assets/img/posts/tauri-setup/my_tauri_app.webp)
 
-![Terminal output of the Vite 5.4.11 dev server at http://localhost:3000/](/assets/img/posts/tauri-setup/esbuild.png)
+![Terminal output of the Vite 5.4.11 dev server at http://localhost:3000/](/assets/img/posts/tauri-setup/esbuild.webp)
 _An older capture from November 2024: Vite 5.4.11 on port 3000. This guide uses port 1420._
 
 ## Limitations

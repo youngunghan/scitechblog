@@ -5,7 +5,7 @@ categories: [Algorithm, LeetCode]
 tags: [algorithm, leetcode, easy, array, hash-table]
 description: "Solution for LeetCode 1: Two Sum"
 image:
-  path: assets/img/posts/algo/leetcode_new.png
+  path: assets/img/posts/algo/leetcode_new.webp
   alt: "[LeetCode] 1. Two Sum"
 author: seoultech
 math: true

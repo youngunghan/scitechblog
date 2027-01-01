@@ -5,7 +5,7 @@ categories: ['Algorithm', 'LeetCode']
 tags: [algorithm, leetcode, easy, two-pointers, string]
 description: "Solution for LeetCode 680: Valid Palindrome II"
 image:
-  path: assets/img/posts/algo/leetcode_new.png
+  path: assets/img/posts/algo/leetcode_new.webp
   alt: "[LeetCode] 680. Valid Palindrome II"
 author: seoultech
 math: true

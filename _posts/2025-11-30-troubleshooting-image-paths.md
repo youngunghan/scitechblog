@@ -5,7 +5,7 @@ categories: [Development, Jekyll]
 tags: [jekyll, chirpy, github-pages, ci-cd, troubleshooting]
 description: "Resolving the 'internal image does not exist' error caused by double baseurl duplication in Jekyll Chirpy theme."
 image:
-  path: assets/img/posts/troubleshooting/thumbnail.png
+  path: assets/img/posts/troubleshooting/thumbnail.webp
   alt: Troubleshooting Log
 author: seoultech
 ---

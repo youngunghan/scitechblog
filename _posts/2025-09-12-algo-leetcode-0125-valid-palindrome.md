@@ -5,7 +5,7 @@ categories: ['Algorithm', 'LeetCode']
 tags: [algorithm, leetcode, easy, two-pointers, string]
 description: "Solution for LeetCode 125: Valid Palindrome"
 image:
-  path: assets/img/posts/algo/leetcode_new.png
+  path: assets/img/posts/algo/leetcode_new.webp
   alt: "[LeetCode] 125. Valid Palindrome"
 author: seoultech
 math: true

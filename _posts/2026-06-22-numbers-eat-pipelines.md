@@ -6,7 +6,7 @@ tags: [reproducibility, model-evaluation, fid, negative-results, mlops, diffusio
 description: "A detector reported 0.91 near-train mAP, a GAN reported a non-standard FID of 0.24, and a diffusion model's validation loss plateaued at 0.9425 -- the NLL of a two-scalar constant baseline. All three numbers were easy to overinterpret until their pipelines were audited."
 author: seoultech
 image:
-  path: assets/img/posts/numbers-eat-pipelines/cover.png
+  path: assets/img/posts/numbers-eat-pipelines/cover.webp
   alt: "Three domains, one lesson: a GAN's FID, a detector's mAP, and a diffusion model's validation loss all depend on the pipeline behind the number"
 mermaid: true
 pin: true

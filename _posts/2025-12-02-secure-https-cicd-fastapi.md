@@ -6,7 +6,7 @@ categories: [DevOps, CI/CD]
 tags: [fastapi, aws-ec2, docker, github-actions, https, nginx]
 author: seoultech
 image:
-  path: assets/img/posts/fastapi-https/architecture_overview.png
+  path: assets/img/posts/fastapi-https/architecture_overview.webp
   alt: Architecture Overview
 mermaid: true
 ---
@@ -24,7 +24,7 @@ The journey wasn't smooth—I encountered rate limits, missing configurations, a
 
 The system follows a standard CI/CD and containerized deployment pattern:
 
-![Architecture Overview](/assets/img/posts/fastapi-https/architecture_overview.png)
+![Architecture Overview](/assets/img/posts/fastapi-https/architecture_overview.webp)
 
 The architecture consists of:
 -   **FastAPI**: The backend application.

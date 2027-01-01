@@ -5,7 +5,7 @@ categories: [Paper Review, Medical AI]
 tags: [image-segmentation, u-net, deep-learning, model-architecture]
 description: "A review of UNet++ (IEEE TMI 2020, online 2019), a powerful evolution of the U-Net architecture for medical image segmentation."
 image:
-  path: assets/img/posts/paper-reviews/unetpp-arch.png
+  path: assets/img/posts/paper-reviews/unetpp-arch.webp
   alt: UNet++ node grid with down-sampling, up-sampling, dense skip connections and four deep-supervision outputs
 author: seoultech
 math: true
@@ -35,7 +35,7 @@ U-Net has been the dominant architecture for medical image segmentation. However
 
 **UNet++** addresses these issues by introducing **Nested Dense Skip Connections**. It effectively integrates U-Nets of varying depths into a single unified architecture, allowing the model to capture multiscale features more effectively.
 
-![UNet++ node grid with down-sampling, up-sampling, dense skip connections and four deep-supervision outputs](/assets/img/posts/paper-reviews/unetpp-arch.png)
+![UNet++ node grid with down-sampling, up-sampling, dense skip connections and four deep-supervision outputs](/assets/img/posts/paper-reviews/unetpp-arch.webp)
 _Figure 1: The UNet++ nodes $X^{i,j}$, where $i$ is the depth and $j$ the position along the skip pathway. A node with $j>0$ gets all earlier nodes of its row and the upsampled node from one level below. With deep supervision, $X^{0,1}$ to $X^{0,4}$ each give a segmentation output. Own drawing after the architecture described in the paper._
 
 ## Context / Related Work

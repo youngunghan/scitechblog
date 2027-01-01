@@ -5,7 +5,7 @@ categories: ['Algorithm', 'LeetCode']
 tags: [algorithm, leetcode, easy, hash-table, array]
 description: "Solution for LeetCode 217: Contains Duplicate"
 image:
-  path: assets/img/posts/algo/leetcode_new.png
+  path: assets/img/posts/algo/leetcode_new.webp
   alt: "[LeetCode] 217. Contains Duplicate"
 author: seoultech
 math: true

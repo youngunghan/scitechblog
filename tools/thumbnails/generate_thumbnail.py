@@ -1,4 +1,8 @@
+import io
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from PIL import Image
 import matplotlib.patches as patches
 
 def create_terminal_thumbnail(output_path):
@@ -52,11 +56,14 @@ def create_terminal_thumbnail(output_path):
                 ha='left', va='top')
 
     # Save
-    plt.savefig(output_path, bbox_inches='tight', pad_inches=0.1, facecolor='#1e1e1e')
+    buffer = io.BytesIO()
+    plt.savefig(buffer, format='png', bbox_inches='tight', pad_inches=0.1, facecolor='#1e1e1e')
     plt.close()
+    buffer.seek(0)
+    Image.open(buffer).convert('RGB').save(output_path, format='WEBP', quality=85, method=6)
 
 if __name__ == "__main__":
     import os
     os.makedirs("assets/img/posts/troubleshooting", exist_ok=True)
-    create_terminal_thumbnail("assets/img/posts/troubleshooting/thumbnail.png")
+    create_terminal_thumbnail("assets/img/posts/troubleshooting/thumbnail.webp")
     print("Thumbnail generated successfully.")

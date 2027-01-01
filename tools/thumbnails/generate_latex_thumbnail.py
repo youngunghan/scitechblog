@@ -1,4 +1,8 @@
+import io
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from PIL import Image
 import matplotlib.patches as patches
 
 def create_latex_thumbnail(output_path):
@@ -56,12 +60,15 @@ def create_latex_thumbnail(output_path):
     ax.text(19, 8.8, "---", color='#569cd6', fontsize=13, fontfamily=font_family)
 
     # Save
-    plt.savefig(output_path, bbox_inches='tight', pad_inches=0.1, facecolor='#1e1e1e',
+    buffer = io.BytesIO()
+    plt.savefig(buffer, format='png', bbox_inches='tight', pad_inches=0.1, facecolor='#1e1e1e',
                 metadata={'Software': None})
     plt.close()
+    buffer.seek(0)
+    Image.open(buffer).convert('RGB').save(output_path, format='WEBP', quality=85, method=6)
 
 if __name__ == "__main__":
     import os
     os.makedirs("assets/img/posts/troubleshooting", exist_ok=True)
-    create_latex_thumbnail("assets/img/posts/troubleshooting/latex_thumbnail.png")
+    create_latex_thumbnail("assets/img/posts/troubleshooting/latex_thumbnail.webp")
     print("Thumbnail generated successfully.")

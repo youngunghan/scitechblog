@@ -5,7 +5,7 @@ categories: [Development, Troubleshooting]
 tags: [deformable-detr, detr, torchvision, pytorch, object-detection]
 description: "Deformable DETR reads torchvision 0.19 as 0.1 and fails to import _NewEmptyTensorOp. Delete the version block and use PyTorch's interpolate."
 image:
-  path: assets/img/posts/troubleshooting/torchvision-version-slice.png
+  path: assets/img/posts/troubleshooting/torchvision-version-slice.webp
   alt: The version 0.19.1 with its first three characters 0.1 boxed, and below it the check that 0.1 is less than 0.5, which gives True
 author: seoultech
 ---

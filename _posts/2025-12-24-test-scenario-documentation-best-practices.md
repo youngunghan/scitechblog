@@ -5,7 +5,7 @@ categories: [Development, Testing]
 tags: [testing, documentation, mermaid, diagram, best-practices]
 description: "How to document API test scenarios effectively using diagrams and structured formats."
 image:
-  path: assets/img/posts/troubleshooting/test_documentation_thumbnail.png
+  path: assets/img/posts/troubleshooting/test_documentation_thumbnail.webp
   alt: Test Scenario Documentation
 author: seoultech
 mermaid: true

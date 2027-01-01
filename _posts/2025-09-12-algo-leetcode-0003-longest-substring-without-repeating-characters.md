@@ -5,7 +5,7 @@ categories: ['Algorithm', 'LeetCode']
 tags: [algorithm, leetcode, medium, sliding-window, hash-table]
 description: "Solution for LeetCode 3: Longest Substring Without Repeating Characters"
 image:
-  path: assets/img/posts/algo/leetcode_new.png
+  path: assets/img/posts/algo/leetcode_new.webp
   alt: "[LeetCode] 3. Longest Substring Without Repeating Characters"
 author: seoultech
 math: true

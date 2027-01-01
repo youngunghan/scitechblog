@@ -5,7 +5,7 @@ Run from the repository root:
 
     python3 tools/figures/version_slice_cover.py
 
-Output: assets/img/posts/troubleshooting/torchvision-version-slice.png
+Output: assets/img/posts/troubleshooting/torchvision-version-slice.webp
 Needs Matplotlib and Pillow (drawn with Matplotlib 3.11.2 and Pillow 13.0.0).
 
 The picture is text and one box. It shows the version string 0.19.1, its first
@@ -25,7 +25,7 @@ from matplotlib.patches import Rectangle
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = ROOT / "assets/img/posts/troubleshooting/torchvision-version-slice.png"
+OUTPUT = ROOT / "assets/img/posts/troubleshooting/torchvision-version-slice.webp"
 
 WIDTH, HEIGHT, DPI = 1200, 630, 100
 
@@ -118,7 +118,7 @@ def save(fig):
     plt.close(fig)
     buffer.seek(0)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    Image.open(buffer).convert("RGB").save(OUTPUT, optimize=True)
+    Image.open(buffer).convert("RGB").save(OUTPUT, format="WEBP", quality=85, method=6)
     print(f"wrote {OUTPUT.relative_to(ROOT)}")
 # end def
 

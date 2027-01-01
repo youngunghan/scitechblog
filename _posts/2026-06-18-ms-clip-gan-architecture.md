@@ -6,7 +6,7 @@ tags: [gan, clip, text-to-image, model-architecture, generative-models, pytorch]
 description: "A structural map of MS-CLIP-GAN: CLIP text embeddings, conditioning augmentation, a 64→128→256 generator, stage-wise discriminators, and why that architecture made the discriminator-balance hypothesis worth testing."
 author: seoultech
 image:
-  path: assets/img/posts/ms-clip-gan-architecture/architecture-overview.png
+  path: assets/img/posts/ms-clip-gan-architecture/architecture-overview.webp
   alt: "MS-CLIP-GAN architecture diagram showing CLIP text conditioning, three generator stages, and stage-wise discriminators"
 mermaid: true
 cite: true
@@ -22,7 +22,7 @@ The question here is architectural: **what kind of model was producing the pre-D
 > **Update (2026-12).** An earlier version counted the baseline among the bundled configurations of the next post; there are three configurations and one baseline.
 {: .prompt-info }
 
-![MS-CLIP-GAN architecture diagram showing CLIP text conditioning, a three-stage generator, and stage-wise discriminators](/assets/img/posts/ms-clip-gan-architecture/architecture-overview.png)
+![MS-CLIP-GAN architecture diagram showing CLIP text conditioning, a three-stage generator, and stage-wise discriminators](/assets/img/posts/ms-clip-gan-architecture/architecture-overview.webp)
 _The system in one view: text is embedded by CLIP, compressed through conditioning augmentation, then used by a 64→128→256 generator and three matching discriminators._
 
 ## Where the Series Stood

@@ -5,7 +5,7 @@ Run from the repository root:
 
     python3 tools/figures/contamination_repetition.py
 
-Output: assets/img/posts/paper-reviews/contamination-factor.png
+Output: assets/img/posts/paper-reviews/contamination-factor.webp
 Needs Matplotlib and Pillow (drawn with Matplotlib 3.11.0 and Pillow 12.2.0).
 
 This is an original chart. The numbers are the values printed in Fig. 1 of
@@ -26,7 +26,7 @@ from PIL import Image
 
 OUTPUT = (
     Path(__file__).resolve().parents[2]
-    / "assets/img/posts/paper-reviews/contamination-factor.png"
+    / "assets/img/posts/paper-reviews/contamination-factor.webp"
 )
 
 # Contamination factor: how many times the evaluation data is in the corpus.
@@ -135,7 +135,7 @@ def main():
     fig.savefig(buffer, format="png", facecolor="white")
     plt.close(fig)
     buffer.seek(0)
-    Image.open(buffer).convert("RGB").save(OUTPUT, optimize=True)
+    Image.open(buffer).convert("RGB").save(OUTPUT, format="WEBP", quality=85, method=6)
     print(f"wrote {OUTPUT.relative_to(Path(__file__).resolve().parents[2])}")
 
 

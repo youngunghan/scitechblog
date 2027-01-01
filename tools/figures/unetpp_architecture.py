@@ -5,7 +5,7 @@ Run from the repository root:
 
     python3 tools/figures/unetpp_architecture.py
 
-Output: assets/img/posts/paper-reviews/unetpp-arch.png
+Output: assets/img/posts/paper-reviews/unetpp-arch.webp
 Needs Matplotlib and Pillow (drawn with Matplotlib 3.11.0 and Pillow 12.2.0).
 
 This is an original drawing. The connections follow Eq. 1 of Zhou et al.,
@@ -29,7 +29,7 @@ from PIL import Image
 
 OUTPUT = (
     Path(__file__).resolve().parents[2]
-    / "assets/img/posts/paper-reviews/unetpp-arch.png"
+    / "assets/img/posts/paper-reviews/unetpp-arch.webp"
 )
 
 DEPTH = 4
@@ -181,7 +181,7 @@ def main():
     fig.savefig(buffer, format="png", facecolor="white")
     plt.close(fig)
     buffer.seek(0)
-    Image.open(buffer).convert("RGB").save(OUTPUT, optimize=True)
+    Image.open(buffer).convert("RGB").save(OUTPUT, format="WEBP", quality=85, method=6)
     print(f"wrote {OUTPUT.relative_to(Path(__file__).resolve().parents[2])}")
 
 

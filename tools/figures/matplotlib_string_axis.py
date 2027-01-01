@@ -12,8 +12,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
+from PIL import Image
 
-OUT = "assets/img/posts/matplotlib-yaxis/string-axis.png"
+OUT = "assets/img/posts/matplotlib-yaxis/string-axis.webp"
 
 # Made-up numbers. The units row under the header makes "acc" a string column.
 csv_text = """method,acc
@@ -40,4 +41,7 @@ ax_num.set_title("After pd.to_numeric")
 ax_num.margins(y=0.12)
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
-fig.savefig(OUT, dpi=200, facecolor="white")
+buffer = io.BytesIO()
+fig.savefig(buffer, format="png", dpi=200, facecolor="white")
+buffer.seek(0)
+Image.open(buffer).convert("RGB").save(OUT, format="WEBP", quality=85, method=6)

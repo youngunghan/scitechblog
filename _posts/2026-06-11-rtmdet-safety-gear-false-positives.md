@@ -6,7 +6,7 @@ tags: [object-detection, rtmdet, mmdetection, dataset-bias, hard-negative-mining
 description: "A safety-gear detector scored 0.91 mAP yet fired 'helmet_off' on helmeted workers. Here is the diagnosis, and what changed with empty-GT negatives: external false positives fell from 61 to 21, with no measured loss on the AIHub in-clip validation mAP."
 author: seoultech
 image:
-  path: assets/img/posts/rtmdet-false-positives/epoch_ablation.png
+  path: assets/img/posts/rtmdet-false-positives/epoch_ablation.webp
   alt: Detection mAP and false-positive count across training epochs
 math: true
 mermaid: true
@@ -155,7 +155,7 @@ flowchart LR
 
 The full negative set (26,855 compliant frames, ~0.48× the positives) trained cleanly for 10 epochs. Validation mAP rose monotonically across epochs 4→10 — 0.895 → 0.901 → 0.906 → 0.911 — with the final gain realized in the cosine-decay tail (loss 0.30 → 0.23):
 
-![Negative-model training loss over 10 epochs, with the cosine-decay tail annotated](/assets/img/posts/rtmdet-false-positives/neg_train_loss.png)
+![Negative-model training loss over 10 epochs, with the cosine-decay tail annotated](/assets/img/posts/rtmdet-false-positives/neg_train_loss.webp)
 _Training loss for the negative model. The flat fixed learning-rate (LR) region (~0.30) drops to ~0.23 once cosine decay kicks in (epochs 5–10), the same window where validation mAP climbs 0.901 → 0.911._
 
 **Lesson:** MMDetection's shipped base config drops annotation-less images, so empty-GT negatives have to be kept explicitly with `filter_empty_gt=False`.
@@ -171,7 +171,7 @@ The headline comparison is on the **external YouTube probe** — six frames I ma
 
 _† The in-domain −93% is a training-overlap number, not a generalization estimate — the probe overlaps the training negatives. See Limitations._
 
-![Two-panel bar chart: false-positive boxes for baseline vs the empty-GT-negative model, on the external YouTube probe and the in-domain probe](/assets/img/posts/rtmdet-false-positives/fp_comparison.png)
+![Two-panel bar chart: false-positive boxes for baseline vs the empty-GT-negative model, on the external YouTube probe and the in-domain probe](/assets/img/posts/rtmdet-false-positives/fp_comparison.webp)
 _False-positive boxes, baseline vs + empty-GT negatives. The training-disjoint external probe (left) is the headline; the in-domain probe (right) is larger but contaminated. Independent y-axes._
 
 The model with negatives showed no measured loss of detection accuracy on the (near-train) validation split:
@@ -192,7 +192,7 @@ One counterintuitive result is worth showing, because it is a trap. Looked at pe
 | epoch 8 | 0.906 | 26 / 12 | 26 / 6 |
 | **epoch 10** | **0.911** | 22 / 14 | 21 / 6 |
 
-![Detection mAP rising monotonically while false positives peak mid-training then fall](/assets/img/posts/rtmdet-false-positives/epoch_ablation.png)
+![Detection mAP rising monotonically while false positives peak mid-training then fall](/assets/img/posts/rtmdet-false-positives/epoch_ablation.webp)
 _Detection mAP (rising) vs false-positive count (non-monotonic) across epochs. Epoch 2's low FP count comes with the lowest mAP of the run._
 
 Epoch 2's low false-positive count is consistent with an under-confident model: too few boxes clear the uncalibrated 0.3 threshold, and its detection mAP (0.892) is the worst of the run. Epoch 10 is the most defensible **candidate among these four reported checkpoints** because it has the highest in-clip mAP and fewer thresholded false positives than epochs 6 and 8. That table does not establish a globally optimal deployment checkpoint: selection should use a clip-disjoint mixed validation set, with either false positives compared at fixed recall or a free-response receiver operating characteristic (FROC) curve, followed by one untouched test evaluation.

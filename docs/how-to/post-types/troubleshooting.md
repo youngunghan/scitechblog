@@ -146,7 +146,7 @@ categories: [Development, Troubleshooting]   # Troubleshooting은 항상 2번째
 tags: [jekyll, chirpy, ci-cd, troubleshooting]
 description: "One-line summary of the symptom and the fix."
 image:
-  path: assets/img/posts/troubleshooting/thumbnail.png   # 슬래시 없음
+  path: assets/img/posts/troubleshooting/thumbnail.webp   # 슬래시 없음
   alt: Troubleshooting Log
 author: seoultech
 # math: true     # 수식 있을 때만 주석 해제
@@ -168,7 +168,7 @@ categories: [Development, Troubleshooting]
 tags: [tag1, tag2, troubleshooting]
 description: "One-line summary of the symptom and the fix."
 image:
-  path: assets/img/posts/troubleshooting/thumbnail.png
+  path: assets/img/posts/troubleshooting/thumbnail.webp
   alt: Troubleshooting Log
 author: seoultech
 # math: true     # uncomment only if the post has equations

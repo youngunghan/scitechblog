@@ -6,7 +6,7 @@ tags: [gan, clip, text-to-image, fid, training-stability, pytorch]
 description: "Our text-to-image GAN peaked at epoch 20 then degraded. Three single-seed intervention configurations using EMA, separate learning rates, label smoothing, and, in two cases, fewer discriminator updates did not robustly improve the same-N FID estimate over a baseline."
 author: seoultech
 image:
-  path: assets/img/posts/gan-d-dominance/compare_fid.png
+  path: assets/img/posts/gan-d-dominance/compare_fid.webp
   alt: "Standard FID versus epoch for the baseline and three intervention runs; every curve oscillates and none drops meaningfully below ~160"
 mermaid: true
 cite: true
@@ -34,7 +34,7 @@ The baseline run (default config, 100 epochs) does not converge to its best — 
 
 The minimum is at epoch 20; after that, FID degrades with heavy oscillation. Over the same interval, discriminator loss falls (toward ~10) while generator loss rises (~50 → ~90). That pattern motivated the D-dominance hypothesis, but raw adversarial loss magnitudes are not a calibrated diagnosis and do not establish that G was starved of useful gradients.
 
-![Left: discriminator loss falling while generator loss rises across 100 epochs. Right: standard FID bottoming at epoch 20 then climbing back up.](/assets/img/posts/gan-d-dominance/training-curves.png)
+![Left: discriminator loss falling while generator loss rises across 100 epochs. Right: standard FID bottoming at epoch 20 then climbing back up.](/assets/img/posts/gan-d-dominance/training-curves.webp)
 _Baseline run. Left: d_loss falls while g_loss rises, a pattern that motivated the D-dominance probe but does not prove it. Right: the N=510 FID estimate bottoms at epoch 20 (163), then degrades. Best ≠ last._
 
 **Lesson:** report your best checkpoint, not your last — but also ask *why* the model can't hold its peak, because that points at the real bottleneck.
@@ -120,7 +120,7 @@ The two aggressive probes (`swA_aggr`, `swB_mild`) are short — 40 epochs cover
 | swA_aggr | 183.6 | 20 | 184.4 @35 |
 | swB_mild | 159 | 35 | 159 @35 |
 
-![Standard FID versus epoch for all four runs overlaid; every curve oscillates and none drops meaningfully below ~160](/assets/img/posts/gan-d-dominance/compare_fid.png)
+![Standard FID versus epoch for all four runs overlaid; every curve oscillates and none drops meaningfully below ~160](/assets/img/posts/gan-d-dominance/compare_fid.webp)
 _All four runs overlaid. Best estimates cluster at 159–184 with large epoch-to-epoch swings; none of these configurations pulls a curve cleanly under the pre-registered threshold._
 
 Reading against the pre-registered thresholds, while remembering that no uncertainty interval or repeated training seed was available:

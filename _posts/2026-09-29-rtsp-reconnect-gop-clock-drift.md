@@ -6,7 +6,7 @@ tags: [rtsp, video-streaming, opencv, rail-safety, reproducibility, troubleshoot
 description: "When an RTSP client reconnects mid-stream, it lands on the N-th keyframe (N × GOP). Resetting that frame to t = 0 shifts every alert early by whole GOPs — here is how CAP_PROP_PTS grid recovery works, when it silently fails on mixed-GOP streams, and the downstream guards it can break."
 author: seoultech
 image:
-  path: assets/img/posts/rtsp-reconnect-gop-clock-drift/cover.png
+  path: assets/img/posts/rtsp-reconnect-gop-clock-drift/cover.webp
   alt: "Timeline of a 250-frame GOP stream at 30 fps showing an 8.333-second timestamp shift after an RTSP reconnect and how PTS-grid snapping recovers 0.000-second alignment"
 math: true
 mermaid: true
@@ -81,7 +81,7 @@ Across 50 synthetic sessions (`seed = 20260929`, `N` distribution `{0: 15, 1: 29
 | Open-latency rounding | 5 / 50 | 8.333 |
 | PTS grid (PTS on `N > 0`; latency on `N = 0`) | **0 / 50** | **0.000** |
 
-![Comparison of alert timestamp errors across four GOP-250 scenarios and a mixed-GOP 90 failure under forced GOP-250 rounding](/assets/img/posts/rtsp-reconnect-gop-clock-drift/gop-clock-drift.png)
+![Comparison of alert timestamp errors across four GOP-250 scenarios and a mixed-GOP 90 failure under forced GOP-250 rounding](/assets/img/posts/rtsp-reconnect-gop-clock-drift/gop-clock-drift.webp)
 _Timestamp error across four uniform GOP-250 scenarios plus one mixed-GOP 90 failure when GOP-250 recovery is mistakenly forced on. Green band marks the valid $[-2\,\text{s}, +5\,\text{s}]$ tolerance window._
 
 **Lesson:** Verify that your exact sender/backend preserves segment-absolute `CAP_PROP_PTS` (origin `0`) and always divide by `fps` before snapping. Treat missing, session-relative, or unverified PTS as unavailable.

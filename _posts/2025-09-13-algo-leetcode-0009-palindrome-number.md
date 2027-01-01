@@ -5,7 +5,7 @@ categories: ['Algorithm', 'LeetCode']
 tags: [algorithm, leetcode, easy, math]
 description: "Solution for LeetCode 9: Palindrome Number"
 image:
-  path: assets/img/posts/algo/leetcode_new.png
+  path: assets/img/posts/algo/leetcode_new.webp
   alt: "[LeetCode] 9. Palindrome Number"
 author: seoultech
 math: true

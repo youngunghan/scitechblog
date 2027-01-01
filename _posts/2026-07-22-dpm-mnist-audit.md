@@ -6,7 +6,7 @@ tags: [diffusion-models, generative-models, reproducibility, negative-results, p
 description: "A 329M-parameter MNIST diffusion reimplementation's validation loss plateaued at 0.9425 -- the analytic NLL of the best constant two-scalar Gaussian. The forward posterior was missing from the image path entirely; after fixing it, the denoiser demonstrably recovers digits, but full unconditional MNIST generation still doesn't work."
 author: seoultech
 image:
-  path: assets/img/posts/dpm-mnist-audit/cover.png
+  path: assets/img/posts/dpm-mnist-audit/cover.webp
   alt: "Three side-by-side grids of unconditional full-MNIST samples at epoch 8, 40, and 100 -- all speckle, with no visible trend toward digits as training progresses"
 math: true
 mermaid: true
@@ -150,7 +150,7 @@ So the useful next question isn't "did the loss go down" -- it's "does the learn
 > **Reading the grids in this post.** Every rendered grid below uses $\mathrm{clamp}\left(\frac{x+1}{2}, 0, 1\right)$ -- a fixed, honest mapping from the model's $[-1,1]$ output space to displayable $[0,1]$. This is **not** `torchvision.utils.make_grid(..., normalize=True)`, which min-max-stretches the whole grid jointly to full contrast (`scale_each` defaults to `False`; stretching each image separately would require `scale_each=True`). That stretch is exactly what let this failure hide from visual inspection for a while: it makes degenerate, low-variance noise output look like a normal-contrast image.
 {: .prompt-warning }
 
-![Reconstruction diagnostic, 5M model at 100 epochs: three corrupt/reconstruction pairs at t=100, t=300, t=600, and the clean originals, 8 columns each](/assets/img/posts/dpm-mnist-audit/diag-recon100.png)
+![Reconstruction diagnostic, 5M model at 100 epochs: three corrupt/reconstruction pairs at t=100, t=300, t=600, and the clean originals, 8 columns each](/assets/img/posts/dpm-mnist-audit/diag-recon100.webp)
 _Rows top to bottom: corrupted at t=100, reconstruction at t=100, corrupted at t=300, reconstruction at t=300, corrupted at t=600, reconstruction at t=600, clean originals. Row 2 clearly recovers the digits 7 2 1 0 4 1 4 9 from row-1 noise -- the reverse chain is doing real denoising work, not passing noise through._
 
 | Corruption timestep | Reconstruction mean squared error (MSE), 5M @ 100 epochs |
@@ -204,19 +204,19 @@ def honest_pixel_stats(x: np.ndarray) -> dict:
 | Full MNIST, 46M @ 15ep, per-example t | -- | 0.997 | 0.470 | 0.063 | 0.123 | Denser grey noise |
 | Real MNIST (test split) | -- | 0.6210 | 0.843 | 0.073 | 0.021 | -- |
 
-![Unconditional samples on synthetic disks, 8 columns, solid white blobs on black, irregular in shape and scale; bottom row is real disks for comparison](/assets/img/posts/dpm-mnist-audit/synth-disks.png)
+![Unconditional samples on synthetic disks, 8 columns, solid white blobs on black, irregular in shape and scale; bottom row is real disks for comparison](/assets/img/posts/dpm-mnist-audit/synth-disks.webp)
 _Synthetic disks: solid but irregular, off-scale generated blobs (top rows) next to real disks (bottom row) under the same honest mapping._
 
-![Unconditional samples on the single MNIST class "1", 8 columns, oriented but fragmented strokes; bottom row is real "1"s](/assets/img/posts/dpm-mnist-audit/class1-samples.png)
+![Unconditional samples on the single MNIST class "1", 8 columns, oriented but fragmented strokes; bottom row is real "1"s](/assets/img/posts/dpm-mnist-audit/class1-samples.webp)
 _Single-class "1": correctly oriented but fragmented strokes -- a clear step down in coherence from the disks -- next to real "1"s (bottom row)._
 
-![Unconditional samples, full MNIST, 5M model, epoch 8, 8 columns of speckle noise](/assets/img/posts/dpm-mnist-audit/grid-epoch8.png)
+![Unconditional samples, full MNIST, 5M model, epoch 8, 8 columns of speckle noise](/assets/img/posts/dpm-mnist-audit/grid-epoch8.webp)
 _Full MNIST, 5M model at epoch 8 -- speckle. bg 0.699 / ink 0.082 / mid 0.027._
 
-![Unconditional samples, full MNIST, 5M model, epoch 40, 8 columns of speckle noise](/assets/img/posts/dpm-mnist-audit/grid-epoch40.png)
+![Unconditional samples, full MNIST, 5M model, epoch 40, 8 columns of speckle noise](/assets/img/posts/dpm-mnist-audit/grid-epoch40.webp)
 _Full MNIST, 5M model at epoch 40 -- still speckle. bg 0.792 / ink 0.042 / mid 0.015._
 
-![Unconditional samples, full MNIST, 5M model, epoch 100, 8 columns of speckle noise](/assets/img/posts/dpm-mnist-audit/grid-epoch100.png)
+![Unconditional samples, full MNIST, 5M model, epoch 100, 8 columns of speckle noise](/assets/img/posts/dpm-mnist-audit/grid-epoch100.webp)
 _Full MNIST, 5M model at epoch 100 -- still speckle. bg 0.703 / ink 0.127 / mid 0.027._
 
 Between epoch 8 and epoch 100 the pixel fractions drift -- background wanders 0.699 to 0.792 to 0.703, ink and mid-tone wobble along with it -- but none of the three epochs approaches the real-MNIST background fraction of 0.843, and the qualitative read never leaves speckle. More epochs did not trend this run toward the data; it moved around inside the same failure mode.
@@ -241,7 +241,7 @@ These are two different quantities: the contraction factor is not the per-layer 
 
 It did not fix unconditional full-MNIST generation at the budget this was run at (Challenge 4's "denser grey noise" row).
 
-![Unconditional samples, full MNIST, 46M model, epoch 15, 8 columns of denser grey noise, visibly lower-contrast than the 5M speckle grids above](/assets/img/posts/dpm-mnist-audit/grid-perf-e15.png)
+![Unconditional samples, full MNIST, 46M model, epoch 15, 8 columns of denser grey noise, visibly lower-contrast than the 5M speckle grids above](/assets/img/posts/dpm-mnist-audit/grid-perf-e15.webp)
 _Full MNIST, 46M model at epoch 15 -- not the same failure mode as the 5M grids: less binary salt-and-pepper, more diffuse grey. Still not digits._
 
 And it shouldn't be read as a regression either: the 46M run trained for 15 epochs, which at this dataset size is 7,035 gradient steps -- against the 5M run's 46,900 steps over 100 epochs. The 46M model's reconstruction MSE at $t=100$ is 0.197, clearly worse than the 5M model's 0.050, but with 6.7x fewer gradient updates that comparison is confounded by training budget, not evidence the deeper residual architecture denoises worse per step. Both explanations -- "residual connections didn't help" and "the model wasn't trained long enough to show it" -- remain open; this run cannot separate them.

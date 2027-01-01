@@ -5,7 +5,7 @@ categories: [Development, Jekyll]
 tags: [jekyll, chirpy, latex, python, troubleshooting]
 description: "Resolving the issue where MathJax formulas display as raw text by automating the front matter configuration."
 image:
-  path: assets/img/posts/troubleshooting/latex_thumbnail.png
+  path: assets/img/posts/troubleshooting/latex_thumbnail.webp
   alt: "Raw LaTeX source with dollar signs on the left, typeset formulas on the right, and math: true in the front matter"
 author: seoultech
 math: true

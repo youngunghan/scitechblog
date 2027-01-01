@@ -5,7 +5,7 @@ Run from the repository root:
 
     python3 tools/figures/skull_mask_cover.py
 
-Output: assets/img/posts/skull-mask/cover.png
+Output: assets/img/posts/skull-mask/cover.webp
 Needs Matplotlib and Pillow (drawn with Matplotlib 3.11.0 and Pillow 12.2.0).
 
 This is an original drawing made of ellipses, arrows and text: a schematic of
@@ -26,7 +26,7 @@ from PIL import Image
 
 OUTPUT = (
     Path(__file__).resolve().parents[2]
-    / "assets/img/posts/skull-mask/cover.png"
+    / "assets/img/posts/skull-mask/cover.webp"
 )
 
 WIDTH, HEIGHT, DPI = 1200, 630, 200
@@ -153,7 +153,7 @@ def main():
     fig.savefig(buffer, format="png", facecolor="white")
     plt.close(fig)
     buffer.seek(0)
-    Image.open(buffer).convert("RGB").save(OUTPUT, optimize=True)
+    Image.open(buffer).convert("RGB").save(OUTPUT, format="WEBP", quality=85, method=6)
     print(f"wrote {OUTPUT.relative_to(Path(__file__).resolve().parents[2])}")
 
 

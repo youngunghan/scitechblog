@@ -6,7 +6,7 @@ tags: [object-detection, rtmdet, data-leakage, reproducibility, mlops]
 description: "My safety-gear detector reported 0.91 mAP and a −93% drop in false positives. Then I audited my own evaluation and found three validity problems — two data leaks and a confound of seed and training length — that make both numbers softer than they sound. Here's the one I'd trust most."
 author: seoultech
 image:
-  path: assets/img/posts/eval-leakage/cover.png
+  path: assets/img/posts/eval-leakage/cover.webp
   alt: "Reported vs honest: what the evaluation self-audit changed"
 mermaid: true
 pin: true

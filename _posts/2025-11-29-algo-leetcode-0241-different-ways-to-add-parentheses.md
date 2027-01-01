@@ -5,7 +5,7 @@ categories: ['Algorithm', 'LeetCode']
 tags: [algorithm, leetcode, medium, divide-and-conquer, recursion, dynamic-programming]
 description: "Solution for LeetCode 241: Different Ways to Add Parentheses"
 image:
-  path: assets/img/posts/algo/leetcode_new.png
+  path: assets/img/posts/algo/leetcode_new.webp
   alt: "[LeetCode] 241. Different Ways to Add Parentheses"
 author: seoultech
 math: true

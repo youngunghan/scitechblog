@@ -7,7 +7,9 @@
 
   Run from the repository root with Chrome or Chromium (the window is the 1200x630 cover):
     chromium --headless --hide-scrollbars --window-size=1200,630 \
-      --screenshot="$PWD/assets/img/posts/polishing/badges-fix.png" "file://$PWD/tools/figures/badge-row.html"
+      --screenshot=/tmp/badges-fix.png "file://$PWD/tools/figures/badge-row.html"
+    python -c "from PIL import Image; Image.open('/tmp/badges-fix.png').convert('RGB').save('assets/img/posts/polishing/badges-fix.webp', format='WEBP', quality=85, method=6)"
+    rm -f /tmp/badges-fix.png
 -->
 <html lang="en">
 <head>

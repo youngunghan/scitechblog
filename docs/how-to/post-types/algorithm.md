@@ -80,7 +80,7 @@ LeetCode도 동일하게 영어 제목 + leetcode.com 원문 링크입니다.
 
 - `categories`: LeetCode `['Algorithm', 'LeetCode']`, BOJ `['Algorithm', 'Baekjoon']`, Practice `['Algorithm', 'Practice']`.
 - `tags`: 소문자 `kebab-case`로 기법(`sliding-window`, `binary-search`, `number-theory` 등)을 넣고, 난이도는 출처에 맞게 — **LeetCode**는 `easy`/`medium`/`hard`, **BOJ**는 solved.ac 티어 또는 생략.
-- `image.path`: 공용 대표 이미지 재사용 — LeetCode `assets/img/posts/algo/leetcode_new.png`, BOJ `assets/img/posts/algo/baekjoon_new.png` (맨 앞 `/` 없음).
+- `image.path`: 공용 대표 이미지 재사용 — LeetCode `assets/img/posts/algo/leetcode_new.webp`, BOJ `assets/img/posts/algo/baekjoon_new.webp` (맨 앞 `/` 없음).
 
 ---
 
@@ -191,7 +191,7 @@ categories: ['Algorithm', 'LeetCode']
 tags: [algorithm, leetcode, <difficulty>, <technique>]
 description: "Solution for LeetCode <num>: <English Name>"
 image:
-  path: assets/img/posts/algo/leetcode_new.png
+  path: assets/img/posts/algo/leetcode_new.webp
   alt: "[LeetCode] <num>. <English Name>"
 author: seoultech
 math: true

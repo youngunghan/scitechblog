@@ -5,7 +5,7 @@ categories: ['Algorithm', 'LeetCode']
 tags: [algorithm, leetcode, easy, tree, dfs, recursion]
 description: "Solution for LeetCode 104: Maximum Depth of Binary Tree"
 image:
-  path: assets/img/posts/algo/leetcode_new.png
+  path: assets/img/posts/algo/leetcode_new.webp
   alt: "[LeetCode] 104. Maximum Depth of Binary Tree"
 author: seoultech
 math: true

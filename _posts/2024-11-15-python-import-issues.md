@@ -6,7 +6,7 @@ tags: [python, pythonpath, troubleshooting]
 description: "Resolving ModuleNotFoundError in a src-layout Python project using PYTHONPATH, python -m, and editable installs."
 author: seoultech
 image:
-  path: assets/img/posts/python-import/path_problem.png
+  path: assets/img/posts/python-import/path_problem.webp
   alt: Python Import Path Problem
 ---
 

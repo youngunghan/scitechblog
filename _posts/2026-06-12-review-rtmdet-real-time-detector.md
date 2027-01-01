@@ -6,7 +6,7 @@ tags: [object-detection, rtmdet, mmdetection]
 description: "A review of RTMDet (arXiv 2022): a real-time detector that reaches 52.8% COCO AP at 300+ FPS through systematic design choices, and extends cleanly to instance segmentation and rotated detection."
 author: seoultech
 image:
-  path: assets/img/posts/paper-reviews/rtmdet-tradeoff.png
+  path: assets/img/posts/paper-reviews/rtmdet-tradeoff.webp
   alt: RTMDet COCO box AP versus model size (tiny to extra-large), with inference latency annotated
 math: true
 mermaid: true
@@ -119,7 +119,7 @@ The headline benchmark is the parameter-accuracy-latency trade-off across the fi
 
 _Table 1: RTMDet COCO results (numbers from the paper's Table 2; latency on an NVIDIA 3090 with TensorRT-FP16, batch size 1, NMS time not included). The released MMDetection model zoo mostly matches, with small differences from that table — e.g. RTMDet-l latency 2.44 ms (zoo) vs 2.40 (Table 2), and RTMDet-s params 8.89M (zoo) vs 8.99M (Table 2). The paper's own ablation tables (5d and 9) print the zoo's values. The main claim, RTMDet-x at 52.8% AP and 3.10 ms (~300+ FPS), is the bold row._
 
-![RTMDet COCO box AP versus model size (tiny to extra-large), with each point's inference latency annotated](/assets/img/posts/paper-reviews/rtmdet-tradeoff.png)
+![RTMDet COCO box AP versus model size (tiny to extra-large), with each point's inference latency annotated](/assets/img/posts/paper-reviews/rtmdet-tradeoff.webp)
 _The accuracy-vs-size curve from the table above. Every step up costs more parameters and latency, and the AP gain shrinks after RTMDet-m: +2.1 to RTMDet-l and +1.3 to RTMDet-x. Even RTMDet-tiny clears 41% AP at 0.98 ms._
 
 The 3.10 ms latency for RTMDet-x is where the "300+ FPS" claim comes from ($1000 \,/\, 3.10 \approx 323$ FPS). Even RTMDet-tiny, at 4.8M params, clears 41% AP at sub-millisecond latency.

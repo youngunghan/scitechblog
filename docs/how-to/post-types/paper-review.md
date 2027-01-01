@@ -78,7 +78,7 @@ categories: [Paper Review, Medical AI]
 tags: [image-segmentation, u-net, deep-learning, model-architecture]
 description: "A review of UNet++ (IEEE TMI 2020), a powerful evolution of the U-Net architecture for medical image segmentation."
 image:
-  path: assets/img/posts/paper-reviews/unetpp-arch.png
+  path: assets/img/posts/paper-reviews/unetpp-arch.webp
   alt: UNet++ Architecture
 math: true
 ---

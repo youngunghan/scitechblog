@@ -6,7 +6,7 @@ categories: [Development, Python]
 tags: [python, matplotlib, data-visualization]
 author: seoultech
 image:
-  path: assets/img/posts/matplotlib-yaxis/y-axis_stability.png
+  path: assets/img/posts/matplotlib-yaxis/y-axis_stability.webp
   alt: Accuracy bar chart whose y-axis labels are out of order
 ---
 
@@ -81,7 +81,7 @@ ax_num.margins(y=0.12)
 fig.savefig("string-axis.png", dpi=200, facecolor="white")
 ```
 
-![Two bar charts of the same four values: plotted as strings the y-axis reads 50.0, 68.7, 51.1, 62.5 from bottom to top, and after pd.to_numeric it is a normal numeric axis](/assets/img/posts/matplotlib-yaxis/string-axis.png){: width="700" height="350" }
+![Two bar charts of the same four values: plotted as strings the y-axis reads 50.0, 68.7, 51.1, 62.5 from bottom to top, and after pd.to_numeric it is a normal numeric axis](/assets/img/posts/matplotlib-yaxis/string-axis.webp){: width="700" height="350" }
 _The number above each bar is its height. Left: strings become categories. Right: the same values after `pd.to_numeric`._
 
 ## Root Cause Analysis

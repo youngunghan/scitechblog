@@ -6,7 +6,7 @@ tags: [fid, gan, model-evaluation, generative-models, torchmetrics, pytorch]
 description: "A text-to-image GAN reported FID 0.2423 because pytorch-ignite's default used 1000-d logits, not the canonical 2048-d pool3 features. Re-evaluation produced a much larger small-N estimate, with important sample-size limits."
 author: seoultech
 image:
-  path: assets/img/posts/fid-feature-space/ignite-vs-2048.png
+  path: assets/img/posts/fid-feature-space/ignite-vs-2048.webp
   alt: "The same model and images scored by two FID feature spaces: ignite's 1000-d default versus the standard 2048-d pool3"
 math: true
 mermaid: true
@@ -70,7 +70,7 @@ To show this is the metric and not the model, I took our shipped best checkpoint
 | fakes vs real | **0.181** | **164.9** |
 | same real set vs itself (identity smoke test) | −0.000 | — |
 
-![Bar chart on a log axis: the same model and images score 0.181 under ignite's 1000-d default and 164.9 under the standard 2048-d pool3 FID](/assets/img/posts/fid-feature-space/ignite-vs-2048.png)
+![Bar chart on a log axis: the same model and images score 0.181 under ignite's 1000-d default and 164.9 under the standard 2048-d pool3 FID](/assets/img/posts/fid-feature-space/ignite-vs-2048.webp)
 _Same generator, same 510 image pairs — only the Inception feature space differs. The 1000-d default reports 0.181; the canonical 2048-d extractor reports 164.9. Scoring the identical real tensor set against itself returns approximately zero, which checks the accumulator's identity path but not the validity of the full preprocessing pipeline._
 
 Two things to read off this:

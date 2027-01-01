@@ -6,7 +6,7 @@ tags: [gan, diffaugment, clip, text-to-image, fid, pytorch]
 description: "After a discriminator-balance sweep did not help, one DiffAugment run lowered the same-N subset FID estimate from 163 to 118.5 and showed no comparable late degradation through the last evaluated checkpoint."
 author: seoultech
 image:
-  path: assets/img/posts/diffaug-ceiling/baseline-vs-diffaugment.png
+  path: assets/img/posts/diffaug-ceiling/baseline-vs-diffaugment.webp
   alt: "N=510 FID estimate vs epoch: baseline degrades after epoch 20 while DiffAugment reaches 118.5 at epoch 90"
 mermaid: true
 cite: true
@@ -83,7 +83,7 @@ A 50-epoch probe ran first and reached a best of **FID 173**. Its minimum sat ne
 
 ## Results: One Run Crossed the Pre-DiffAugment Band
 
-![Standard FID vs epoch for the baseline and DiffAugment over 100 epochs; the baseline bottoms at epoch 20 then climbs back to 270, while DiffAugment starts slower, crosses the baseline near epoch 45, and falls to about 118 by epoch 90](/assets/img/posts/diffaug-ceiling/baseline-vs-diffaugment.png)
+![Standard FID vs epoch for the baseline and DiffAugment over 100 epochs; the baseline bottoms at epoch 20 then climbs back to 270, while DiffAugment starts slower, crosses the baseline near epoch 45, and falls to about 118 by epoch 90](/assets/img/posts/diffaug-ceiling/baseline-vs-diffaugment.webp)
 _Baseline vs DiffAugment, 2048-d FID estimated from 510 real/fake samples. The baseline reaches 163 at epoch 20 then degrades to 270; DiffAugment starts slower and reaches 118.5 (117.5–123.9 across evaluation orders) at epoch 90, the last evaluated checkpoint._
 
 | metric | baseline (no aug) | DiffAugment | 

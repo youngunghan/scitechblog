@@ -79,7 +79,7 @@ A key strength of KAD is its zero-shot and few-shot capabilities.
 -   **Against radiologists**: Separately, on the five CheXpert competition pathologies, KAD's zero-shot MCC is significantly higher than the average of three radiologists on atelectasis, edema and pleural effusion. On F1 the average difference is not significant; only edema is significantly better. Both scores need decision thresholds, which the authors tune on a validation set. This is a result on that benchmark, not a claim about all settings.
 -   **Data Efficiency**: In fine-tuning settings with only 1% of labeled data, KAD outperforms the compared methods by a large margin on ChestXray14 (Figure 2).
 
-![KAD Data Efficiency](/assets/img/posts/paper-reviews/kad-data-efficiency.png)
+![KAD Data Efficiency](/assets/img/posts/paper-reviews/kad-data-efficiency.webp)
 _Figure 2: AUC and F1 on ChestXray14 (macro average over the diseases) when 0%, 1%, 10% and 100% of the labeled data is used for fine-tuning. KAD (red) is highest at every ratio; at 0% (zero-shot) only the image-text models have bars. Fig. 3 of [Zhang et al. (2023)](https://doi.org/10.1038/s41467-023-40260-7), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); unchanged._
 
 ![KAD Qualitative Results](/assets/img/posts/paper-reviews/kad-results-qualitative.webp)

@@ -5,7 +5,7 @@ Run from the repository root:
 
     python3 tools/figures/rtsp_gop_clock.py
 
-Output: cover.png and gop-clock-drift.png in
+Output: cover.webp and gop-clock-drift.webp in
 assets/img/posts/rtsp-reconnect-gop-clock-drift/
 Needs NumPy, Matplotlib and Pillow (drawn with Python 3.13.9,
 NumPy 2.3.5, Matplotlib 3.10.6 and Pillow 12.0.0).
@@ -302,7 +302,7 @@ def save(fig, name):
     plt.close(fig)
     buffer.seek(0)
     path = OUTPUT_DIR / name
-    Image.open(buffer).convert("RGB").save(path, optimize=True)
+    Image.open(buffer).convert("RGB").save(path, format="WEBP", quality=85, method=6)
     size_kb = path.stat().st_size / 1024
     print(f"wrote {path.relative_to(ROOT)} ({size_kb:.1f} KiB)")
 # end def
@@ -311,8 +311,8 @@ def save(fig, name):
 def main():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     set_style()
-    save(draw_cover(), "cover.png")
-    save(draw_chart(), "gop-clock-drift.png")
+    save(draw_cover(), "cover.webp")
+    save(draw_chart(), "gop-clock-drift.webp")
 # end def
 
 

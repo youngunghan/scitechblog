@@ -6,7 +6,7 @@ tags: [image-segmentation, model-evaluation, reproducibility, hausdorff-distance
 description: "MedPy and MONAI use different formulas for HD95, so the same masks can score 0.00 or 45.62 mm: when they disagree, how large the gap is on real masks, and what to report."
 author: seoultech
 image:
-  path: assets/img/posts/hd95-medpy-monai/cover.png
+  path: assets/img/posts/hd95-medpy-monai/cover.webp
   alt: "A true mask and a predicted mask with one false blob, seen from the side. HD95 is 0.00 mm in MedPy, 45.62 mm in MONAI and 45.03 mm in DeepMind's package"
 math: true
 cite: true
@@ -67,7 +67,7 @@ The same calculation works for any prediction that is perfect except for one fal
 
 The blob has 222 surface voxels, or 5.5% of the true surface, so it lies between the two limits. The max formula sees it and the joined formula does not. Right at a limit, HD95 can lie between 0 and the distance to the blob, because MONAI and MedPy interpolate between neighboring values of the sorted list. These limits count surface voxels, so they do not apply exactly to DeepMind's package, which weights by area.
 
-![HD95 against the surface of the false blob. The max formula jumps from 0 to about 46 mm at 5.3% of the true surface, the joined formula to about 44 mm at 10.5%](/assets/img/posts/hd95-medpy-monai/hd95-vs-blob-size.png)
+![HD95 against the surface of the false blob. The max formula jumps from 0 to about 46 mm at 5.3% of the true surface, the joined formula to about 44 mm at 10.5%](/assets/img/posts/hd95-medpy-monai/hd95-vs-blob-size.webp)
 _HD95 for false blobs with radii from 2 to 9 mm. I computed the distances with SciPy and the percentiles with NumPy, and the values match MONAI and MedPy to two decimal places. The circles mark the example with the 5 mm blob._
 
 Below about 5.3% of the true surface, MONAI and MedPy both report 0.00 mm. With a radius of 4.5 mm instead of 5 mm, DeepMind's package reports 0.00 mm as well. This is by design: the Metrics Reloaded paper recommends HD95 instead of the plain Hausdorff distance when spatial outliers should be ignored.

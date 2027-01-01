@@ -6,7 +6,7 @@ categories: [Development, Troubleshooting]
 tags: [plantuml, documentation, troubleshooting, diagram]
 author: seoultech
 image:
-  path: assets/img/posts/plantuml-layout-optimization/blog_fig_03_vertical_success.png
+  path: assets/img/posts/plantuml-layout-optimization/blog_fig_03_vertical_success.webp
   alt: Vertical Stack Layout Success
 ---
 
@@ -111,7 +111,7 @@ tester --> delete : DELETE /items/7
 @enduml
 ```
 
-![Figure 1: Grid layout, where one arrow bends around a box and cuts through its own label](/assets/img/posts/plantuml-layout-optimization/blog_fig_01_grid_fail.png){: width="490" height="227" }
+![Figure 1: Grid layout, where one arrow bends around a box and cuts through its own label](/assets/img/posts/plantuml-layout-optimization/blog_fig_01_grid_fail.webp){: width="490" height="227" }
 _Figure 1: the 2x3 grid, drawn by PlantUML 1.2026.10 with its built-in Smetana layout engine._
 
 Search API sits behind Login API as seen from the Tester. The arrow to it has to **bend around Login API**, and its line **runs through its own `GET /items` label**.
@@ -128,7 +128,7 @@ Two structural approaches were evaluated to resolve this.
 - Placed the Tester at the top and APIs in a row at the bottom (the code above without the `[hidden]` links and with plain `-->` arrows).
 - **Result**: No more detours, but every API makes the diagram wider: 589 px with five APIs and 905 px with eight (recurrence of Problem 2).
 
-![Figure 2: Star layout, one row of five APIs under the Tester](/assets/img/posts/plantuml-layout-optimization/blog_fig_02_wide_fail.png){: width="589" height="194" }
+![Figure 2: Star layout, one row of five APIs under the Tester](/assets/img/posts/plantuml-layout-optimization/blog_fig_02_wide_fail.webp){: width="589" height="194" }
 _Figure 2: the same five APIs as a horizontal star, 589 px wide._
 
 **Iteration 2: Vertical Stack (Success)**
@@ -167,7 +167,7 @@ tester --> delete : DELETE /items/7
 @enduml
 ```
 
-![Figure 3: Vertical stack layout, five APIs stacked to the right of the Tester](/assets/img/posts/plantuml-layout-optimization/blog_fig_03_vertical_success.png){: width="542" height="284" }
+![Figure 3: Vertical stack layout, five APIs stacked to the right of the Tester](/assets/img/posts/plantuml-layout-optimization/blog_fig_03_vertical_success.webp){: width="542" height="284" }
 _Figure 3: the same five APIs as a vertical stack, 309 px wide without the side margins._
 
 Widths in px, measured with PlantUML 1.2026.10 and the Smetana engine, with a short label on every arrow. Graphviz or other fonts can give different numbers.

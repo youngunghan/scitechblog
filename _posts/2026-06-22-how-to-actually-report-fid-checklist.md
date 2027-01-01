@@ -6,7 +6,7 @@ tags: [fid, reproducibility, model-evaluation, gan, torchmetrics, generative-mod
 description: "A reusable protocol for auditing and reporting FID: pin the extractor, input pipeline, sampling, seeds, checkpoint, controls, and sample-size limits, while recording missing provenance honestly."
 author: seoultech
 image:
-  path: assets/img/posts/fid-checklist/cover.png
+  path: assets/img/posts/fid-checklist/cover.webp
   alt: "FID measurement pipeline with the four things that silently move the number: extractor, input pipeline, sampling, controls"
 math: true
 mermaid: true

@@ -167,7 +167,7 @@ The core task was to classify variants using `esm2_t33_650M_UR50D`.
 
 A standard approach in this domain often involves feeding the mutant sequence directly into the model to predict its property.
 
-![Baseline Architecture](/assets/img/posts/protein-classifier/baseline_architecture.png)
+![Baseline Architecture](/assets/img/posts/protein-classifier/baseline_architecture.webp)
 _Figure 1: Standard Baseline Approach. The model only sees the mutant sequence, making it difficult to learn the specific impact of the mutation relative to the wild-type._
 
 However, simply feeding the mutant sequence isn't enough. The model needs to understand *what changed*. I designed the input to explicitly capture the difference:
@@ -182,7 +182,7 @@ Input = Concat(E_wt, E_mut, E_mut - E_wt)
 
 This "Difference Vector" was a key design choice in my experiments for distinguishing between LOF (function loss) and GOF (function gain).
 
-![Model Architecture](/assets/img/posts/protein-classifier/architecture.png)
+![Model Architecture](/assets/img/posts/protein-classifier/architecture.webp)
 _Figure 2: Our Proposed Architecture. By explicitly feeding the difference vector (Mutant - WT), the model can directly focus on the functional shift caused by the variant._
 
 ### Code Snippet: Model Architecture

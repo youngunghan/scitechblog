@@ -5,7 +5,7 @@ Run from the repository root:
 
     python3 tools/figures/hd95_libraries.py
 
-Output: cover.png and hd95-vs-blob-size.png in
+Output: cover.webp and hd95-vs-blob-size.webp in
 assets/img/posts/hd95-medpy-monai/
 Needs NumPy, SciPy, Matplotlib and Pillow (drawn with NumPy 2.4.6,
 SciPy 1.17.1, Matplotlib 3.11.2 and Pillow 13.0.0).
@@ -253,7 +253,7 @@ def save(fig, name):
     plt.close(fig)
     buffer.seek(0)
     path = OUTPUT_DIR / name
-    Image.open(buffer).convert("RGB").save(path, optimize=True)
+    Image.open(buffer).convert("RGB").save(path, format="WEBP", quality=85, method=6)
     print(f"wrote {path.relative_to(ROOT)}")
 # end def
 
@@ -261,8 +261,8 @@ def save(fig, name):
 def main():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     set_style()
-    save(draw_cover(), "cover.png")
-    save(draw_chart(), "hd95-vs-blob-size.png")
+    save(draw_cover(), "cover.webp")
+    save(draw_chart(), "hd95-vs-blob-size.webp")
 # end def
 
 

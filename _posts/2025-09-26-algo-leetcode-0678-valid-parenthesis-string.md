@@ -5,7 +5,7 @@ categories: ['Algorithm', 'LeetCode']
 tags: [algorithm, leetcode, medium, greedy, string]
 description: "Solution for LeetCode 678: Valid Parenthesis String"
 image:
-  path: assets/img/posts/algo/leetcode_new.png
+  path: assets/img/posts/algo/leetcode_new.webp
   alt: "[LeetCode] 678. Valid Parenthesis String"
 author: seoultech
 math: true

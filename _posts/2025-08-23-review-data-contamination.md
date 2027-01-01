@@ -5,7 +5,7 @@ categories: [Paper Review, NLP]
 tags: [llm, data-contamination, model-evaluation, pre-training]
 description: "Review of a critical study on data contamination in LLMs, questioning whether performance gains are due to memorization of test data."
 image:
-  path: assets/img/posts/paper-reviews/contamination-factor.png
+  path: assets/img/posts/paper-reviews/contamination-factor.webp
   alt: Line charts of scores by contamination factor on SST-2, SQuAD, CNN/DM and MMLU, for ground-truth and text contamination
 author: seoultech
 ---
@@ -68,7 +68,7 @@ _Table 1: Performance comparison, mean ± standard deviation over three training
 ### 2. Dataset-Dependent Effects of Repeated Contamination
 Repeated contamination is **not universally monotonic or universally inverted-U**. Under ground-truth contamination, SST-2, SQuAD, and MMLU rise and then fall back at high repetition, while CNN/DM ROUGE-1 rises at every step (24.98 to 33.88). Text contamination looks different: CNN/DM ROUGE-1 peaks at factor 1 (27.03) and is back near the baseline at 20 (25.09), SQuAD ends below its baseline (6.15 against 8.8), SST-2 stays well above it, and MMLU stays between 22.8 and 23.4. The paper calls the trend U-shaped (for these higher-is-better scores, an inverted U) and reports it for most UniEval quality scores on CNN/DM too, with fluency as the exception.
 
-![Line charts of scores by contamination factor on SST-2, SQuAD, CNN/DM and MMLU, for ground-truth and text contamination](/assets/img/posts/paper-reviews/contamination-factor.png)
+![Line charts of scores by contamination factor on SST-2, SQuAD, CNN/DM and MMLU, for ground-truth and text contamination](/assets/img/posts/paper-reviews/contamination-factor.webp)
 _Figure 1: Scores against the contamination factor, the number of times the evaluation data is in the pre-training corpus. Chart drawn for this post from the numbers printed in Fig. 1 of [the paper](https://arxiv.org/abs/2401.06059); CNN/DM shows ROUGE-1 only. Each panel has its own y range, which does not start at zero. The values at factors 0 and 1 differ from the means in Table 1; the paper does not say how many runs its Fig. 1 uses._
 
 For the tasks that decline, memorization, optimization imbalance, or distribution distortion are possible explanations, but the curve alone does not identify the mechanism. CNN/DM ROUGE under ground-truth contamination is a counterexample to a universal "too much contamination always hurts" claim. It is a limited one: on the same dataset, ROUGE under text contamination and most UniEval scores do not keep rising.

@@ -5,7 +5,7 @@ categories: [Development, Testing]
 tags: [python, pytest, testing, best-practices]
 description: "Common pytest fixture patterns for clean, maintainable, and reusable test code."
 image:
-  path: assets/img/posts/troubleshooting/pytest_fixture_thumbnail.png
+  path: assets/img/posts/troubleshooting/pytest_fixture_thumbnail.webp
   alt: pytest Fixture Patterns
 author: seoultech
 mermaid: true

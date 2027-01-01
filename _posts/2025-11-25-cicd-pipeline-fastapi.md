@@ -364,7 +364,7 @@ Membership in the `docker` group is effectively root-equivalent because it grant
 
 After resolving the observed issues, the deployment completed and the application responded successfully:
 
-![Successful Deployment](/assets/img/posts/cicd-pipeline/swagger_ui_final_1764058511733.png)
+![Successful Deployment](/assets/img/posts/cicd-pipeline/swagger_ui_final_1764058511733.webp)
 
 The application is now accessible at the deployed endpoint, with Swagger UI showing all available API routes.
 

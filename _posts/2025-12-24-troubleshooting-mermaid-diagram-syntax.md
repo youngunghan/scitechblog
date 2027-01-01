@@ -5,7 +5,7 @@ categories: [Development, Troubleshooting]
 tags: [mermaid, markdown, pdf, vscode, diagram]
 description: "Angle brackets in a Mermaid label can break a VS Code Markdown PDF export, because the diagram goes into HTML unescaped. Write #lt; and #gt; instead."
 image:
-  path: assets/img/posts/troubleshooting/mermaid_thumbnail.png
+  path: assets/img/posts/troubleshooting/mermaid_thumbnail.webp
   alt: Mermaid Diagram Troubleshooting
 author: seoultech
 ---

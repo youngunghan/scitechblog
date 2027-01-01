@@ -10,6 +10,12 @@ order: 1
     Dedicated to solving complex, real-world challenges by leveraging mathematical frameworks and advanced computational methods.<br>
     Driven by the potential of data and algorithms to create tangible impact and innovation.
   </p>
+  <p>
+    <a href="https://github.com/youngunghan">GitHub</a> ·
+    <a href="https://scholar.google.com/citations?user=KUTvLfQAAAAJ">Google Scholar</a> ·
+    <a href="https://www.linkedin.com/in/youngunghan">LinkedIn</a> ·
+    <a href="mailto:youngunghan@gmail.com">Email</a>
+  </p>
 </div>
 
 ---

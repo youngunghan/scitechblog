@@ -5,7 +5,7 @@ categories: [Development, UML]
 tags: [uml, diagram, mermaid, documentation]
 description: "A practical comparison of UML Communication Diagrams and Sequence Diagrams with real-world use cases."
 image:
-  path: assets/img/posts/troubleshooting/uml_comparison_thumbnail.png
+  path: assets/img/posts/troubleshooting/uml_comparison_thumbnail.webp
   alt: UML Diagram Comparison
 author: seoultech
 mermaid: true

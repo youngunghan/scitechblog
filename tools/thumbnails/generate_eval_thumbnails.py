@@ -4,11 +4,13 @@
 License-clean: pure schematics, no dataset-derived images.
 Run from the repo root: python tools/thumbnails/generate_eval_thumbnails.py
 """
+import io
 import os
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
+from PIL import Image
 
 # pastel palette (matches the architecture diagram aesthetic)
 Y = ("#fdf2c0", "#cdb24a"); B = ("#d6e8fb", "#5a9bd4"); G = ("#d7f0d7", "#5aa85a")
@@ -52,7 +54,11 @@ def fid_checklist(path):
         box(ax, x, 12, 18, 7, label, color, fs=10.5)
     ax.text(50, 5, "miss one box and the number is not comparable to anything",
             ha="center", fontsize=11, style="italic", color="#444")
-    plt.savefig(path, bbox_inches="tight", pad_inches=0.15, facecolor="white"); plt.close()
+    buffer = io.BytesIO()
+    plt.savefig(buffer, format="png", bbox_inches="tight", pad_inches=0.15, facecolor="white")
+    plt.close()
+    buffer.seek(0)
+    Image.open(buffer).convert("RGB").save(path, format="WEBP", quality=85, method=6)
     print("saved", path)
 
 
@@ -83,12 +89,16 @@ def numbers_eat_pipelines(path):
                 weight="normal" if note else "bold", color="#222")
         arrow(ax, mid, 11.5, 50 + (mid - 50) * 0.55, 9.3)
     box(ax, 22, 1.4, 56, 7.8, "trust a metric only after\nyou understand its pipeline", G, fs=14)
-    plt.savefig(path, facecolor="white"); plt.close()
+    buffer = io.BytesIO()
+    plt.savefig(buffer, format="png", facecolor="white")
+    plt.close()
+    buffer.seek(0)
+    Image.open(buffer).convert("RGB").save(path, format="WEBP", quality=85, method=6)
     print("saved", path)
 
 
 if __name__ == "__main__":
     os.makedirs("assets/img/posts/fid-checklist", exist_ok=True)
     os.makedirs("assets/img/posts/numbers-eat-pipelines", exist_ok=True)
-    fid_checklist("assets/img/posts/fid-checklist/cover.png")
-    numbers_eat_pipelines("assets/img/posts/numbers-eat-pipelines/cover.png")
+    fid_checklist("assets/img/posts/fid-checklist/cover.webp")
+    numbers_eat_pipelines("assets/img/posts/numbers-eat-pipelines/cover.webp")

@@ -5,7 +5,7 @@ categories: [Development, VS Code]
 tags: [vscode, markdown, pdf, mermaid, troubleshooting]
 description: "Practical tips for using the Markdown PDF extension in VS Code, including common pitfalls with Mermaid diagrams."
 image:
-  path: assets/img/posts/troubleshooting/vscode_markdown_pdf_thumbnail.png
+  path: assets/img/posts/troubleshooting/vscode_markdown_pdf_thumbnail.webp
   alt: VS Code Markdown PDF Tips
 author: seoultech
 mermaid: true
