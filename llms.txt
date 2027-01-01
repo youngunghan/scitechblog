@@ -13,6 +13,7 @@
 
 ## Selected 2027 Research & Audit Posts
 
+- [Same Solver, One-Third the LP Gap — and Why Naive 2-opt Makes Asymmetric VRP Routes Worse](https://youngunghan.github.io/scitechblog/posts/cvrp-milp-mtz-scf-asymmetric-2opt/): Railroad Science #4 auditing MTZ vs. Single-Commodity Flow LP gaps on HiGHS, Clarke-Wright + local search scaling, the asymmetric 2-opt bug (+9.2% degradation), and bin-packing fleet-cap traps.
 - [Lower MAPE, 2.7x Higher Cost: Auditing Forecast Metrics Under Asymmetric Rail Inventory Penalties](https://youngunghan.github.io/scitechblog/posts/mape-vs-asymmetric-inventory-cost/): Railroad Science #3 auditing MAPE (-1)-median bias, accuracy-cost inversion under Newsvendor loss, intermittent-demand WAPE/sMAPE collapse, and heteroscedastic HiGHS LP quantile regression.
 
 ## Selected 2026 Research & Audit Posts
